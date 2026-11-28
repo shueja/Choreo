@@ -1,4 +1,5 @@
 import {
+  Calculate,
   Circle,
   CircleOutlined,
   DeleteOutline,
@@ -16,6 +17,10 @@ import ServerExpressionInput from "../input/ServerExpressionInput";
 import ServerNumberInput from "../input/ServerNumberInput";
 import InputStyles from "../input/InputList.module.css";
 import type { ServerWaypoint as Waypoint } from "@choreo/document";
+import {
+  isLiteralWaypointPose,
+  literalWaypointPose
+} from "../../util/WaypointDragEligibility";
 import styles from "./ServerWaypointEditor.module.css";
 import PanelStyles from "../config/WaypointConfigPanel.module.css";
 
@@ -62,6 +67,10 @@ export default function ServerWaypointEditor({
   onSave,
   onDelete
 }: Props) {
+  const isLiteralPose = isLiteralWaypointPose(waypoint.pose.exp);
+  const { x, y } = waypoint.pose.val.translation;
+  const heading = waypoint.pose.val.rotation.radians;
+  const canConvert = Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(heading);
   return (
     <div
       className={PanelStyles.WaypointPanel}
@@ -84,6 +93,12 @@ export default function ServerWaypointEditor({
           onCommit={onSave}
         />
       </div>
+      {!isLiteralPose && (
+        <p className={styles.dragHint}>
+          Dragging is unavailable for pose expressions unless all values are
+          literals in meters and radians.
+        </p>
+      )}
       <div className={styles.controls}>
         <div className={InputStyles.InputList}>
           <ServerNumberInput
@@ -161,6 +176,23 @@ export default function ServerWaypointEditor({
           </Tooltip>
         </ToggleButtonGroup>
         <div className={styles.indexBadge}>{index + 1}</div>
+        <Tooltip title="Replace pose expression with evaluated values">
+          <span>
+            <IconButton
+              aria-label="Replace pose expression with evaluated values"
+              disabled={disabled || !canConvert}
+              size="small"
+              onClick={() =>
+                onSave({
+                  ...waypoint.pose,
+                  exp: literalWaypointPose(x, y, heading)
+                })
+              }
+            >
+              <Calculate />
+            </IconButton>
+          </span>
+        </Tooltip>
         <Tooltip title="Delete waypoint">
           <span>
             <IconButton

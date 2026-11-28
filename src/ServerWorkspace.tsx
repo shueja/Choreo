@@ -30,7 +30,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import ServerFieldCanvas from "./components/field/ServerFieldCanvas";
-import GeometryFieldCanvas from "./components/field/GeometryFieldCanvas";
 import ServerFieldControls from "./components/field/ServerFieldControls";
 import ServerPathAnimationPanel from "./components/field/ServerPathAnimationPanel";
 import ServerWaypointEditor from "./components/field/ServerWaypointEditor";
@@ -48,10 +47,7 @@ import ServerNavbar from "./components/navbar/ServerNavbar";
 import ServerSidebar, {
   ServerConstraintType
 } from "./components/sidebar/ServerSidebar";
-import type {
-  EventMarkerPatch,
-  GeometryDragAnalysis
-} from "@choreo/api";
+import type { EventMarkerPatch } from "@choreo/api";
 import type {
   ServerConstraintDocument as ConstraintDocument,
   ServerEventMarkerDocument as EventMarkerDocument,
@@ -356,9 +352,6 @@ function ServerWorkspace() {
   const [selectedWaypointId, setSelectedWaypointId] = useState("");
   const [selectedConstraintId, setSelectedConstraintId] = useState("");
   const [selectedEventMarkerId, setSelectedEventMarkerId] = useState("");
-  const [studioView, setStudioView] = useState<"trajectory" | "geometry">(
-    "trajectory"
-  );
   const [activeEditor, setActiveEditor] = useState<
     "waypoint" | "constraint" | "marker" | "none"
   >("waypoint");
@@ -384,12 +377,6 @@ function ServerWorkspace() {
   );
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [waypointDragAnalysis, setWaypointDragAnalysis] = useState<
-    Record<string, GeometryDragAnalysis>
-  >({});
-  const [variableDragAnalysis, setVariableDragAnalysis] = useState<
-    Record<string, GeometryDragAnalysis>
-  >({});
   const defaultProjectRequested = useRef(false);
   const snapshot = state.snapshot;
   const project = snapshot?.project;
@@ -440,82 +427,6 @@ function ServerWorkspace() {
     (marker) => marker.uuid === selectedEventMarkerId
   );
 
-  useEffect(() => {
-    if (!project) {
-      setWaypointDragAnalysis({});
-      setVariableDragAnalysis({});
-      return;
-    }
-
-    let cancelled = false;
-    const loadAnalysis = async () => {
-      const waypoints = await Promise.all(
-        (activeTrajectory?.params.waypoints ?? []).map(async (waypoint) => {
-          try {
-            return [
-              waypoint.uuid,
-              await serverSession.getGeometryDragControls(
-                project.uuid,
-                waypoint.pose.exp,
-                "Pose2d"
-              )
-            ] as const;
-          } catch {
-            return [waypoint.uuid, null] as const;
-          }
-        })
-      );
-      const variables = await Promise.all(
-        Object.entries(project.variables.variables).map(
-          async ([id, variable]) => {
-            if (
-              variable.type === "Quantity" ||
-              (studioView === "trajectory" &&
-                variable.type !== "Pose2d" &&
-                variable.type !== "Translation2d")
-            ) {
-              return [id, null] as const;
-            }
-            try {
-              return [
-                id,
-                await serverSession.getGeometryDragControls(
-                  project.uuid,
-                  variable.expression,
-                  variable.type
-                )
-              ] as const;
-            } catch {
-              return [id, null] as const;
-            }
-          }
-        )
-      );
-      if (cancelled) {
-        return;
-      }
-      setWaypointDragAnalysis(
-        Object.fromEntries(
-          waypoints.filter(
-            (entry): entry is readonly [string, GeometryDragAnalysis] =>
-              entry[1] !== null
-          )
-        )
-      );
-      setVariableDragAnalysis(
-        Object.fromEntries(
-          variables.filter(
-            (entry): entry is readonly [string, GeometryDragAnalysis] =>
-              entry[1] !== null
-          )
-        )
-      );
-    };
-    void loadAnalysis();
-    return () => {
-      cancelled = true;
-    };
-  }, [project, activeTrajectory, studioView]);
   const bumperVertices =
     (
       project?.config as
@@ -748,11 +659,15 @@ function ServerWorkspace() {
     );
   }
 
-  async function dragWaypoint(waypointId: string, expression: string) {
+  async function dragWaypoint(
+    waypointId: string,
+    expression: string,
+    originalExpression: string
+  ) {
     const waypoint = activeTrajectory?.params.waypoints.find(
       (entry) => entry.uuid === waypointId
     );
-    if (!waypoint) {
+    if (!waypoint || waypoint.pose.exp !== originalExpression) {
       return;
     }
     await patchWaypoint(waypoint, { ...waypoint.pose, exp: expression });
@@ -1276,34 +1191,7 @@ function ServerWorkspace() {
         </div>
 
         <section className={styles.editorMain}>
-          {studioView === "geometry" ? (
-            <section className={styles.geometryEditor}>
-              <header className={styles.geometryHeader}>
-                <h2>Geometry field</h2>
-                <span>Drag a handle to update the geometry expression.</span>
-              </header>
-              {(actionError || state.error) && (
-                <Alert severity="error" onClose={() => setActionError(null)}>
-                  {actionError ?? state.error}
-                </Alert>
-              )}
-              <div className={styles.canvasArea}>
-                <div
-                  className={`${styles.fieldViewport} ${variablesOpen ? styles.fieldViewportWithPanel : ""}`}
-                >
-                  <GeometryFieldCanvas
-                    variables={project.variables.variables}
-                    analyses={variableDragAnalysis}
-                    visibleLayers={visibleLayers}
-                    disabled={pending || !state.connected}
-                    onDragVariable={(id, expression) =>
-                      patchVariable(id, { expression })
-                    }
-                  />
-                </div>
-              </div>
-            </section>
-          ) : activeTrajectory ? (
+          {activeTrajectory ? (
             <>
               <div
                 className={
@@ -1354,9 +1242,6 @@ function ServerWorkspace() {
                 >
                   <ServerFieldCanvas
                     waypoints={activeTrajectory.params.waypoints}
-                    variables={project?.variables.variables ?? {}}
-                    waypointControls={waypointDragAnalysis}
-                    variableControls={variableDragAnalysis}
                     selectedWaypointId={selectedWaypointId}
                     constraintType={constraintTool}
                     bumperVertices={bumperVertices}
@@ -1371,10 +1256,11 @@ function ServerWorkspace() {
                     }
                     visibleLayers={visibleLayers}
                     onAddWaypoint={(x, y) => void addWaypoint(x, y)}
+                    onSelectWaypoint={(id) => {
+                      setSelectedWaypointId(id);
+                      setActiveEditor("waypoint");
+                    }}
                     onDragWaypoint={dragWaypoint}
-                    onDragVariable={(id, expression) =>
-                      patchVariable(id, { expression })
-                    }
                     onAddConstraint={(type, startIndex, endIndex) =>
                       void addConstraint(type, startIndex, endIndex)
                     }
@@ -1587,22 +1473,9 @@ function ServerWorkspace() {
           role="tablist"
           aria-label="Studios"
         >
-          <div
-            className={`${styles.studioTab} ${studioView === "geometry" ? styles.activeStudioTab : ""}`}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioView === "geometry"}
-              onClick={() => setStudioView("geometry")}
-            >
-              <ShapeLine fontSize="small" />
-              <span>Geometry</span>
-            </button>
-          </div>
           {trajectories.map((trajectory) => (
             <div
-              className={`${styles.studioTab} ${studioView === "trajectory" && trajectory.uuid === selectedTrajectoryId ? styles.activeStudioTab : ""}`}
+              className={`${styles.studioTab} ${trajectory.uuid === selectedTrajectoryId ? styles.activeStudioTab : ""}`}
               key={trajectory.uuid}
             >
               {renamingTrajectoryId === trajectory.uuid ? (
@@ -1628,10 +1501,7 @@ function ServerWorkspace() {
                   type="button"
                   role="tab"
                   aria-selected={trajectory.uuid === selectedTrajectoryId}
-                  onClick={() => {
-                    setStudioView("trajectory");
-                    setSelectedTrajectoryId(trajectory.uuid);
-                  }}
+                  onClick={() => setSelectedTrajectoryId(trajectory.uuid)}
                   onDoubleClick={() => {
                     if (state.connected && !pending) {
                       setRenamingTrajectoryId(trajectory.uuid);

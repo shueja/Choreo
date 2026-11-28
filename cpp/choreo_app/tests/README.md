@@ -37,6 +37,22 @@ executable is a failure, not a skip.
 
 ## Build and Run
 
+Waypoint UI regression tests use Playwright and start an isolated in-memory
+`choreo_server` for each case. Build the server first, then run from the
+repository root:
+
+```powershell
+pnpm exec playwright install chromium
+$env:CHOREO_SERVER_BIN = (Resolve-Path .\cpp\choreo_app\build\choreo_server.exe).Path
+pnpm test:e2e:waypoint
+```
+
+On non-Windows platforms use the corresponding `choreo_server` executable path.
+The test command builds the frontend; `CHOREO_SERVER_BIN` defaults to the
+`cpp/choreo_app/build-clangcl` executable when unset. To use an installed
+Chromium-based browser instead, set `PLAYWRIGHT_BROWSER_CHANNEL` to a supported
+Playwright channel such as `msedge` or `chrome`.
+
 Run these commands from the repository root with a C++23 toolchain supported
 by WPILib. The first configure may fetch dependencies. Use a developer shell
 with the compiler available on Windows. The paths shown are for Ninja's

@@ -136,6 +136,7 @@ class Input extends Component<ExpressionInputProps, State> {
           type="text"
           className={
             styles.Number +
+            " " + styles.ExpressionInput +
             (showNumberWhenDisabled ? " " + styles.ShowWhenDisabled : "") +
             (this.getValid() ? " " : " " + styles.Invalid)
           }

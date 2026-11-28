@@ -74,7 +74,7 @@ export default function ServerExpressionInput<Value>({
         ref={inputRef}
         aria-label={ariaLabel ?? title}
         type="text"
-        className={`${styles.Number} ${styles.ShowWhenDisabled} ${isValid ? "" : styles.Invalid}`}
+        className={`${styles.Number} ${styles.ExpressionInput} ${styles.ShowWhenDisabled} ${isValid ? "" : styles.Invalid}`}
         style={
           stretch ? { width: "100%", minWidth: 0 } : { minWidth: `${width}ch` }
         }
