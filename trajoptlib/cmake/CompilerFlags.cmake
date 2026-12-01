@@ -1,4 +1,4 @@
-function(compiler_flags target)
+macro(compiler_flags target)
     if(NOT MSVC)
         target_compile_options(${target} PRIVATE -Wall -Wextra -pedantic)
     else()
@@ -11,7 +11,16 @@ function(compiler_flags target)
 
     target_compile_features(${target} PUBLIC cxx_std_23)
     if(MSVC)
-        target_compile_options(${target} PUBLIC /utf-8 /bigobj)
-        target_compile_options(${target} PRIVATE /MP)
+        target_compile_options(${target} PUBLIC /MP /utf-8 /bigobj)
+        # /Zf is an MSVC argument not currently supported by clang-cl.
+        # See https://github.com/llvm/llvm-project/issues/51578.
+        if(
+            NOT (
+                ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang"
+                AND ${CMAKE_CXX_COMPILER_FRONTEND_VARIANT} STREQUAL "MSVC"
+            )
+        )
+            target_compile_options(${target} PUBLIC /Zf)
+        endif()
     endif()
-endfunction()
+endmacro()
