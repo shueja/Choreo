@@ -1,0 +1,430 @@
+.workspace {
+  --surface: var(--background-dark-gray);
+  --surface-raised: var(--background-light-gray);
+  --line: var(--divider-gray);
+  --text: #fff;
+  --muted: #a7a9ac;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--background-dark-blue);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: var(--top-nav-height);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--background-dark-gray);
+}
+
+.brand {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.muted,
+.emptyHint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.connection {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.connection svg {
+  font-size: 18px;
+}
+
+.editor {
+  --variables-panel-width: min(var(--variables-width), 45vw);
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: min(var(--sidebar-width), 40%) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.withVariables {
+  grid-template-columns: min(var(--sidebar-width), 40%) minmax(0, 1fr) var(
+      --variables-panel-width
+    );
+}
+
+.withVariables > .variablePanel {
+  grid-column: 3;
+}
+
+.sidebarPanel,
+.variablePanel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panelResizer {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.variablePanel > .panelResizer {
+  right: auto;
+  left: -4px;
+}
+
+.variablePanel[hidden] {
+  display: none;
+}
+
+.variablePanel {
+  margin-top: var(--top-nav-height);
+}
+
+.rightRail {
+  position: absolute;
+  z-index: 11;
+  top: var(--top-nav-height);
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: 42px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.rightRailTabs {
+  display: flex;
+  width: 42px;
+  flex-direction: column;
+  background: var(--background-dark-gray);
+  pointer-events: auto;
+}
+
+.rightRailTabs :global(.MuiIconButton-root) {
+  width: 42px;
+  height: 38px;
+  padding: 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: #c4c6c8;
+}
+
+.rightRailTabs :global(.MuiIconButton-root + .MuiIconButton-root) {
+  margin-top: -1px;
+  border-top: 1px solid var(--line);
+}
+
+.rightRailTabs :global(.MuiIconButton-root:hover),
+.rightRailTabs :global(.MuiIconButton-root[aria-selected="true"]) {
+  border-color: var(--select-yellow);
+  border-right-color: transparent;
+  background: var(--background-dark-gray);
+  color: #fff;
+}
+
+.navbarWithVariables {
+  width: calc(100% + var(--variables-panel-width));
+  box-sizing: border-box;
+}
+
+.withVariables .rightRail {
+  right: var(--variables-panel-width);
+}
+
+@media (max-width: 900px) {
+  .navbarWithVariables {
+    width: 100%;
+  }
+
+  .withVariables {
+    grid-template-columns: min(var(--sidebar-width), 40%) minmax(0, 1fr);
+  }
+
+  .withVariables > .variablePanel {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    right: 42px;
+    bottom: 0;
+    width: min(var(--variables-width), calc(100vw - 42px));
+    box-shadow: -3px 0 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .withVariables .rightRail {
+    right: 0;
+  }
+}
+
+.waypointStripHeading h3,
+.noTrajectory h2 {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.eyebrow {
+  color: #a7a9ac;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.emptyHint {
+  padding: 12px;
+  line-height: 1.5;
+}
+
+.editorMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvasArea {
+  display: flex;
+  flex: 1;
+  min-height: 220px;
+  min-width: 0;
+  padding: 0;
+  background-color: var(--background-dark-blue);
+}
+
+.fieldViewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--divider-gray);
+}
+
+.fieldViewportWithPanel {
+  border-right-color: var(--select-yellow);
+}
+
+.floatingArea {
+  position: absolute;
+  z-index: 10;
+  top: var(--top-nav-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.featureEditorPanel {
+  position: absolute;
+  width: min(460px, calc(100% - 24px));
+  min-width: min(300px, calc(100% - 24px));
+  min-height: 100px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  box-sizing: border-box;
+  overflow: auto;
+  resize: both;
+  border: 1px solid var(--divider-gray);
+  border-radius: 4px;
+  background: var(--background-light-gray);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.constraintEditorPanel {
+  width: min(600px, calc(100% - 24px));
+}
+
+.studioBar {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  background: var(--background-dark-gray);
+}
+
+.studioBar :global(.MuiIconButton-root) {
+  color: #c4c6c8;
+}
+
+.studioTabs {
+  display: flex;
+  min-width: 0;
+  align-self: stretch;
+  overflow-x: auto;
+}
+
+.studioTab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border-right: 1px solid var(--line);
+  border-bottom: 3px solid transparent;
+}
+
+.activeStudioTab {
+  border-bottom-color: var(--select-yellow);
+  background: var(--background-light-gray);
+}
+
+.studioTab > button {
+  display: flex;
+  max-width: 220px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.studioTab > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.featureEditorHeader {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--divider-gray);
+  background: var(--background-dark-gray);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.featureEditorHeader:active {
+  cursor: grabbing;
+}
+
+.featureEditorHeader:focus-visible {
+  outline: 2px solid var(--select-yellow);
+  outline-offset: -2px;
+}
+
+.featureEditorHeader h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.featureEditorBody {
+  padding: 8px;
+}
+
+.waypointStrip {
+  max-height: 240px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  background: var(--background-dark-gray);
+}
+
+.waypointStripHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 6px;
+}
+
+.waypointStripHeading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.waypointList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 12px 12px;
+}
+
+.generationStatus {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--select-yellow);
+  font-size: 12px;
+}
+
+.noTrajectory {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.openProject {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 24px;
+  background: var(--background-dark-blue);
+}
+
+.openProjectContent {
+  display: flex;
+  width: min(580px, 100%);
+  flex-direction: column;
+  gap: 12px;
+}
+
+.openProjectContent h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.openProjectContent p {
+  margin: 0;
+}
+
+.openForm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.openForm button {
+  min-width: 132px;
+  min-height: 56px;
+}
+
+.progressLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}

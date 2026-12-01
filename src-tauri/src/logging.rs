@@ -41,7 +41,7 @@ fn hone_file(file: &str) -> String {
     {
         string = string.replace("\\", "/");
     }
-    const REPLACEMENTS: [(&str, &str); 2] = [("src-core/", "core/"), ("src-tauri/", "gui/")];
+    const REPLACEMENTS: [(&str, &str); 1] = [("src-tauri/", "gui/")];
     for (from, to) in REPLACEMENTS.iter() {
         if string.contains(from) {
             string = string.replace(from, to);
@@ -50,39 +50,18 @@ fn hone_file(file: &str) -> String {
     string
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Locations {
-    Frontend,
-    Scripting,
-    Native,
-}
-
 #[derive(Default)]
 struct MetaVisitor {
-    pub line_num: Option<String>,
-    pub function: Option<String>,
-    pub file_path: Option<String>,
-    pub source: Option<String>,
-    pub thread: Option<String>,
     pub message: String,
 }
 impl Visit for MetaVisitor {
     fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
-        match field.name() {
-            "line" => self.line_num = Some(format!("{:?}", value)),
-            "function" => self.function = Some(format!("{:?}", value)),
-            "file" => self.file_path = Some(format!("{:?}", value)),
-            "source" => self.source = Some(format!("{:?}", value)),
-            "thread" => self.thread = Some(format!("{:?}", value)),
-            "message" => self.message = format!("{:?}", value),
-            _ => (),
+        if field.name() == "message" {
+            self.message = format!("{:?}", value);
         }
     }
 }
 impl MetaVisitor {
-    pub fn file_path(&self) -> Option<&str> {
-        self.file_path.as_deref()
-    }
     pub fn message(&self) -> String {
         self.message.clone().replace('"', "")
     }
@@ -121,19 +100,6 @@ where
         let mut visitor = MetaVisitor::default();
         event.record(&mut visitor);
 
-        let loc = match &visitor.source {
-            Some(loc) => {
-                if loc.contains("scripting") {
-                    Locations::Scripting
-                } else if loc.contains("frontend") {
-                    Locations::Frontend
-                } else {
-                    Locations::Native
-                }
-            }
-            _ => Locations::Native,
-        };
-
         let level_str = match *meta.level() {
             Level::TRACE => "TRACE",
             Level::DEBUG => "DEBUG",
@@ -148,41 +114,14 @@ where
             Level::INFO => Style::new().fg(Color::Green),
             Level::WARN => Style::new().fg(Color::Yellow),
             Level::ERROR => Style::new().fg(Color::Red),
-            // _ => return Ok(()),
         };
 
         let now_str = now_str();
-
-        // let target = match loc {
-        //     Locations::Frontend => "choreo::frontend",
-        //     Locations::Scripting => "choreo::scripting",
-        //     Locations::Native => meta.target(),
-        // };
-
         let message = visitor.message();
-
-        let mut target = String::new();
-
-        let file = hone_file(
-            &visitor
-                .file_path()
-                .unwrap_or(meta.file().unwrap_or("unknown"))
-                .to_owned()
-                .replace("\"", ""),
-        );
-        target.push_str(&file);
-
-        if loc != Locations::Native {
-            if let Some(line) = visitor.line_num {
-                target.push_str(&format!(":{}", line.replace("\"", "")));
-            } else if let Some(function) = visitor.function {
-                target.push_str(&format!("@{}", function.replace("\"", "")));
-            }
-        } else if let Some(line) = meta.line() {
+        let mut target = hone_file(meta.file().unwrap_or("unknown"));
+        if let Some(line) = meta.line() {
             target.push_str(&format!(":{}", line));
         }
-
-        //write LEVEL TIME FILE:LINE MESSAGE
 
         if self.ansicolor {
             write!(writer, "{}| ", style.paint(level_str))?;
@@ -190,11 +129,69 @@ where
             write!(writer, "{}| ", level_str)?;
         }
         write!(writer, "{}| ", now_str)?;
-        // write!(writer, "{}| ", fill_string(true, 22, target.to_string()))?;
         write!(writer, "{}| ", fill_string(true, 32, target))?;
         write!(writer, "{}", message)?;
         writer.write_char('\n')?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CompactFormatter;
+    use std::io::{self, Write};
+    use std::sync::{Arc, Mutex};
+
+    struct CaptureWriter(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for CaptureWriter {
+        fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(data);
+            Ok(data.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn capture_log(log: impl FnOnce()) -> String {
+        let output = Arc::new(Mutex::new(Vec::new()));
+        let writer = Arc::clone(&output);
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(move || CaptureWriter(Arc::clone(&writer)))
+            .event_format(CompactFormatter { ansicolor: false })
+            .finish();
+        tracing::subscriber::with_default(subscriber, log);
+        let bytes = output.lock().unwrap().clone();
+        String::from_utf8(bytes).unwrap()
+    }
+
+    #[test]
+    fn formats_native_log_with_source_location() {
+        let output = capture_log(|| tracing::info!("native host message"));
+        assert!(output.contains("INFO "), "expected info level: {output}");
+        assert!(
+            output.contains("logging.rs:"),
+            "expected source line: {output}"
+        );
+        assert!(
+            output.contains("native host message"),
+            "expected message: {output}"
+        );
+    }
+
+    #[test]
+    fn formats_forwarded_server_diagnostics() {
+        let output = capture_log(|| {
+            let line = "server diagnostic";
+            tracing::warn!(target: "choreo_server", "{line}");
+        });
+        assert!(output.contains("WARN "), "expected warning level: {output}");
+        assert!(
+            output.contains("server diagnostic"),
+            "expected server message: {output}"
+        );
     }
 }

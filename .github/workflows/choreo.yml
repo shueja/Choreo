@@ -19,7 +19,7 @@ jobs:
             tauri-build-flags: --target x86_64-pc-windows-msvc -v -- --workspace --timings
 
           - artifact-name: Windows-aarch64
-            os: windows-11-arm
+            os: windows-2025
             tauri-build-flags: --target aarch64-pc-windows-msvc -v -- --workspace --timings
 
           - artifact-name: macOS-x86_64
@@ -31,11 +31,11 @@ jobs:
             tauri-build-flags: --target aarch64-apple-darwin -v -- --workspace --timings
 
           - artifact-name: Linux-x86_64
-            os: ubuntu-26.04
+            os: ubuntu-24.04
             tauri-build-flags: --target x86_64-unknown-linux-gnu -v -- --workspace --timings
 
           - artifact-name: Linux-aarch64
-            os: ubuntu-26.04-arm
+            os: ubuntu-24.04-arm
             tauri-build-flags: --target aarch64-unknown-linux-gnu -v -- --workspace --timings
 
     name: ${{ matrix.artifact-name }}
@@ -47,9 +47,15 @@ jobs:
           persist-credentials: false
           token: ${{secrets.GITHUB_TOKEN}}
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v5
         with:
           version: 10
+
+      - name: Make GCC 14 the default toolchain (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 200
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 200
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -73,44 +79,82 @@ jobs:
       - name: Install Rust nightly
         run: rustup toolchain install nightly --profile minimal --component clippy,rustfmt
 
+      - name: Set up Windows aarch64 Rust compiler
+        if: matrix.artifact-name == 'Windows-aarch64'
+        run: rustup target install aarch64-pc-windows-msvc
+
       - name: Set up macOS x86_64 Rust compiler
         if: matrix.artifact-name == 'macOS-x86_64'
         run: rustup target add x86_64-apple-darwin
 
-      - uses: TheMrMilchmann/setup-msvc-dev@v4
-        if: runner.os == 'Windows'
-        with:
-          arch: ${{ runner.arch }}
-
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.11
+      - name: Build native desktop server and generator
+        shell: pwsh
+        run: |
+          $arguments = @("-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=ON")
+          if ($env:RUNNER_OS -eq "Windows") {
+            $architecture = if ("${{ matrix.artifact-name }}" -eq "Windows-aarch64") { "ARM64" } else { "x64" }
+            $arguments += @("-A", $architecture)
+          } elseif ($env:RUNNER_OS -eq "macOS") {
+            $architecture = if ("${{ matrix.artifact-name }}" -eq "macOS-x86_64") { "x86_64" } else { "arm64" }
+            $arguments += "-DCMAKE_OSX_ARCHITECTURES=$architecture"
+          }
+          cmake -S cpp/desktop -B build/native @arguments
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/native --config Release --target choreo_server generator --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -P build/native/collect-runtime-Release.cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $suffix = if ($env:RUNNER_OS -eq "Windows") { ".exe" } else { "" }
+          "CHOREO_SERVER_BIN=$((Resolve-Path "build/native/bin/choreo_server$suffix").Path)" >> $env:GITHUB_ENV
+          "CHOREO_GENERATOR_BIN=$((Resolve-Path "build/native/bin/generator$suffix").Path)" >> $env:GITHUB_ENV
+          "CHOREO_NATIVE_LIBRARY_DIR=$((Resolve-Path "build/native/runtime").Path)" >> $env:GITHUB_ENV
+      - name: Test native generator CLI
+        if: matrix.artifact-name != 'Windows-aarch64'
+        shell: pwsh
+        run: |
+          cmake --build build/native --config Release --target choreo_generation_process_test --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:CHOREO_GENERATOR_TEST_EXECUTABLE = $env:CHOREO_GENERATOR_BIN
+          $env:PATH = "$env:CHOREO_NATIVE_LIBRARY_DIR$([System.IO.Path]::PathSeparator)$env:PATH"
+          $env:LD_LIBRARY_PATH = $env:CHOREO_NATIVE_LIBRARY_DIR
+          $env:DYLD_LIBRARY_PATH = $env:CHOREO_NATIVE_LIBRARY_DIR
+          ctest --test-dir build/native -C Release --no-tests=error --output-on-failure -R "^choreo_generator.project_cli$"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Cargo test
         run: cargo test --release
         env:
-          CMAKE_C_COMPILER_LAUNCHER: sccache
-          CMAKE_CXX_COMPILER_LAUNCHER: sccache
-          CMAKE_GENERATOR: Ninja
           RUSTC_WRAPPER: sccache
           SCCACHE_GHA_ENABLED: true
+      - name: Smoke test native desktop processes
+        if: matrix.artifact-name != 'Windows-aarch64'
+        shell: pwsh
+        run: |
+          $env:CHOREO_SERVER_HOST_SMOKE = "1"
+          $env:PATH = "$env:CHOREO_NATIVE_LIBRARY_DIR$([System.IO.Path]::PathSeparator)$env:PATH"
+          $env:LD_LIBRARY_PATH = $env:CHOREO_NATIVE_LIBRARY_DIR
+          $env:DYLD_LIBRARY_PATH = $env:CHOREO_NATIVE_LIBRARY_DIR
+          cargo test --release -p choreo server_host::tests -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build package
         run: pnpm run tauri build ${{ matrix.tauri-build-flags }}
         env:
-          CMAKE_C_COMPILER_LAUNCHER: sccache
-          CMAKE_CXX_COMPILER_LAUNCHER: sccache
-          CMAKE_GENERATOR: Ninja
           RUSTC_WRAPPER: sccache
           SCCACHE_GHA_ENABLED: true
 
       - name: Package artifacts (Windows x86_64)
         if: matrix.artifact-name == 'Windows-x86_64'
         run: |
-          Compress-Archive -DestinationPath ${{ matrix.artifact-name }}-standalone.zip -Path target/x86_64-pc-windows-msvc/release/choreo.exe,target/x86_64-pc-windows-msvc/release/choreo-cli.exe
+          $files = @("target/x86_64-pc-windows-msvc/release/choreo.exe", "target/x86_64-pc-windows-msvc/release/choreo_server.exe", "target/x86_64-pc-windows-msvc/release/generator.exe") + @(Get-ChildItem target/choreo-runtime -File | ForEach-Object { $_.FullName })
+          Compress-Archive -DestinationPath ${{ matrix.artifact-name }}-standalone.zip -Path $files
           Compress-Archive -DestinationPath ${{ matrix.artifact-name }}.zip -Path ${{ matrix.artifact-name }}-standalone.zip,target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
 
       - name: Package artifacts (Windows aarch64)
         if: matrix.artifact-name == 'Windows-aarch64'
         run: |
-          Compress-Archive -DestinationPath ${{ matrix.artifact-name }}-standalone.zip -Path target/aarch64-pc-windows-msvc/release/choreo.exe,target/aarch64-pc-windows-msvc/release/choreo-cli.exe
+          $files = @("target/aarch64-pc-windows-msvc/release/choreo.exe", "target/aarch64-pc-windows-msvc/release/choreo_server.exe", "target/aarch64-pc-windows-msvc/release/generator.exe") + @(Get-ChildItem target/choreo-runtime -File | ForEach-Object { $_.FullName })
+          Compress-Archive -DestinationPath ${{ matrix.artifact-name }}-standalone.zip -Path $files
           Compress-Archive -DestinationPath ${{ matrix.artifact-name }}.zip -Path ${{ matrix.artifact-name }}-standalone.zip,target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe
 
       - name: Package artifacts (macOS x86_64)
@@ -119,7 +163,8 @@ jobs:
         # manually rename it
         run: |
           cp target/x86_64-apple-darwin/release/Choreo choreo
-          zip -j ${{ matrix.artifact-name }}-standalone.zip choreo target/x86_64-apple-darwin/release/choreo-cli
+          zip -j ${{ matrix.artifact-name }}-standalone.zip choreo target/x86_64-apple-darwin/release/choreo_server target/x86_64-apple-darwin/release/generator
+          if compgen -G 'target/choreo-runtime/*' > /dev/null; then zip -j ${{ matrix.artifact-name }}-standalone.zip target/choreo-runtime/*; fi
           zip -j ${{ matrix.artifact-name }}.zip ${{ matrix.artifact-name }}-standalone.zip target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
 
       - name: Package artifacts (macOS aarch64)
@@ -128,20 +173,45 @@ jobs:
         # manually rename it
         run: |
           cp target/aarch64-apple-darwin/release/Choreo choreo
-          zip -j ${{ matrix.artifact-name }}-standalone.zip choreo target/aarch64-apple-darwin/release/choreo-cli
+          zip -j ${{ matrix.artifact-name }}-standalone.zip choreo target/aarch64-apple-darwin/release/choreo_server target/aarch64-apple-darwin/release/generator
+          if compgen -G 'target/choreo-runtime/*' > /dev/null; then zip -j ${{ matrix.artifact-name }}-standalone.zip target/choreo-runtime/*; fi
           zip -j ${{ matrix.artifact-name }}.zip ${{ matrix.artifact-name }}-standalone.zip target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
 
       - name: Package artifacts (Linux x86_64)
         if: matrix.artifact-name == 'Linux-x86_64'
         run: |
-          zip -j ${{ matrix.artifact-name }}-standalone.zip target/x86_64-unknown-linux-gnu/release/choreo target/x86_64-unknown-linux-gnu/release/choreo-cli
+          zip -j ${{ matrix.artifact-name }}-standalone.zip target/x86_64-unknown-linux-gnu/release/choreo target/x86_64-unknown-linux-gnu/release/choreo_server target/x86_64-unknown-linux-gnu/release/generator
+          if compgen -G 'target/choreo-runtime/*' > /dev/null; then zip -j ${{ matrix.artifact-name }}-standalone.zip target/choreo-runtime/*; fi
           zip -j ${{ matrix.artifact-name }}.zip ${{ matrix.artifact-name }}-standalone.zip target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb target/x86_64-unknown-linux-gnu/release/bundle/rpm/*.rpm
 
       - name: Package artifacts (Linux aarch64)
         if: matrix.artifact-name == 'Linux-aarch64'
         run: |
-          zip -j ${{ matrix.artifact-name }}-standalone.zip target/aarch64-unknown-linux-gnu/release/choreo target/aarch64-unknown-linux-gnu/release/choreo-cli
+          zip -j ${{ matrix.artifact-name }}-standalone.zip target/aarch64-unknown-linux-gnu/release/choreo target/aarch64-unknown-linux-gnu/release/choreo_server target/aarch64-unknown-linux-gnu/release/generator
+          if compgen -G 'target/choreo-runtime/*' > /dev/null; then zip -j ${{ matrix.artifact-name }}-standalone.zip target/choreo-runtime/*; fi
           zip -j ${{ matrix.artifact-name }}.zip ${{ matrix.artifact-name }}-standalone.zip target/aarch64-unknown-linux-gnu/release/bundle/appimage/*.AppImage target/aarch64-unknown-linux-gnu/release/bundle/deb/*.deb target/aarch64-unknown-linux-gnu/release/bundle/rpm/*.rpm
+
+      - name: Smoke test packaged desktop processes
+        if: matrix.artifact-name != 'Windows-aarch64'
+        shell: pwsh
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP "choreo-standalone-smoke"
+          if ($env:RUNNER_OS -eq "Windows") {
+            Expand-Archive "${{ matrix.artifact-name }}-standalone.zip" -DestinationPath $directory
+            $suffix = ".exe"
+          } else {
+            unzip -q "${{ matrix.artifact-name }}-standalone.zip" -d $directory
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $suffix = ""
+          }
+          $env:CHOREO_SERVER_BIN = Join-Path $directory "choreo_server$suffix"
+          $env:CHOREO_GENERATOR_BIN = Join-Path $directory "generator$suffix"
+          $env:CHOREO_SERVER_HOST_SMOKE = "1"
+          $env:PATH = "$directory$([System.IO.Path]::PathSeparator)$env:PATH"
+          $env:LD_LIBRARY_PATH = $directory
+          $env:DYLD_LIBRARY_PATH = $directory
+          cargo test --release -p choreo server_host::tests -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -158,7 +228,7 @@ jobs:
   release:
     name: Create draft release
     needs: [build]
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     if: |
       github.repository_owner == 'SleipnirGroup' &&
       startsWith(github.ref, 'refs/tags/v')

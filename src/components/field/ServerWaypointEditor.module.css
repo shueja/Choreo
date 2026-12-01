@@ -1,0 +1,62 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.dragHint {
+  margin: 8px 0 0;
+  color: #b7b7b7;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.indexBadge {
+  display: flex;
+  width: 24px;
+  height: 36px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--darker-purple);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.controls .MuiToggleButton-root {
+  width: 36px;
+  height: 34px;
+  padding: 5px;
+  color: var(--accent-purple);
+}
+
+.controls .MuiToggleButton-root.Mui-selected {
+  color: var(--select-yellow);
+}
+.coordinates {
+  display: grid;
+  gap: 2px;
+}
+
+.coordinate {
+  display: grid;
+  grid-template-columns: 12ch minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  column-gap: 1ch;
+}
+
+.coordinate input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.coordinateError {
+  grid-column: 2;
+  color: #ff7777;
+}

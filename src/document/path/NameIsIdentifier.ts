@@ -95,9 +95,8 @@ const PYTHON_KEYWORDS = [
   "not"
 ];
 
-export type NameIssues = {
+type NameIssues = {
   Empty: { kind: "Empty" };
-  Exists: { kind: "Exists"; name: string };
   InvalidStartCharacter: { kind: "InvalidStartCharacter"; name: string };
   InvalidCharacter: {
     kind: "InvalidCharacter";
@@ -106,50 +105,21 @@ export type NameIssues = {
   };
   IsJavaKeyword: { kind: "IsJavaKeyword"; name: string };
   IsPythonKeyword: { kind: "IsPythonKeyword"; name: string };
-  IsMathJSDefined: { kind: "IsMathJSDefined"; name: string };
 };
-export function isNameIssueWarning(
-  issue: NameIssue | undefined
-): NameIssue | undefined {
-  return undefined; // Currently no issues are just warnings
-}
-export function isNameIssueError(issue: NameIssue | undefined) {
-  return issue !== undefined && isNameIssueWarning(issue) === undefined
-    ? issue
-    : undefined;
-}
-export type NameIssueKind = keyof NameIssues;
-export type NameIssue = NameIssues[NameIssueKind] & {
+type NameIssueKind = keyof NameIssues;
+type NameIssue = NameIssues[NameIssueKind] & {
   uiMessage: string;
-  codegenMessage: string;
 };
-const SHOULD_NOT_APPEAR_CODEGEN = `This error should never appear in generated code. Tell the developers.`;
-const RENAME = `Rename it in the Choreo app to fix this error.`;
-export const TrajectoryNameErrorMessages = {
-  Empty: (_issue) => [`Empty`, SHOULD_NOT_APPEAR_CODEGEN],
-  Exists: (_) => [`Exists`, SHOULD_NOT_APPEAR_CODEGEN],
-  InvalidStartCharacter: (_) => [`Must start with letter`, RENAME],
-  InvalidCharacter: ({ character }) => [
-    `Can only use letters, 0-9, and _. Can't use ${character.map((c) => `${c.replace(" ", "[space]")}`).join(" ")}`,
-    //`Can't use ${character.map((c) => `${.replace(" ", "[space]")}`).join(" ")}.`,
-    RENAME
-  ],
-  IsJavaKeyword: (_) => [`Can't be Java keyword`, RENAME],
-  IsPythonKeyword: (_) => [`Can't be Python keyword`, RENAME],
-  IsMathJSDefined: (_) => [`Can't be predefined math term`, RENAME]
-} as const satisfies {
-  [I in NameIssueKind]: (issue: NameIssues[I]) => [
-    string, //UI and codegen message
-    string // codegen-only message (describes solution)
-  ];
-};
-export function internalIsIdentifier(
+function internalIsIdentifier(
   name: string
 ): NameIssues[NameIssueKind] | undefined {
-  if (name.length === 0) return { kind: "Empty" };
+  if (name.length === 0) {
+    return { kind: "Empty" };
+  }
 
-  if (name.at(0)?.match("[0-9_]"))
+  if (name.at(0)?.match("[0-9_]")) {
     return { kind: "InvalidStartCharacter", name };
+  }
   // Get a deduplicated list of invalid characters.
   // deduplication for string arrays in https://stackoverflow.com/a/9229821
   const alreadyFlaggedCharacters: Record<string, boolean> = {};
@@ -163,60 +133,31 @@ export function internalIsIdentifier(
   if (invalidCharacters != null && invalidCharacters.length > 0) {
     return { kind: "InvalidCharacter", name, character: invalidCharacters };
   }
-  if (JAVA_KEYWORDS.includes(name)) return { kind: "IsJavaKeyword", name };
-  if (PYTHON_KEYWORDS.includes(name)) return { kind: "IsPythonKeyword", name };
+  if (JAVA_KEYWORDS.includes(name)) {
+    return { kind: "IsJavaKeyword", name };
+  }
+  if (PYTHON_KEYWORDS.includes(name)) {
+    return { kind: "IsPythonKeyword", name };
+  }
 }
-export function addErrorMessages(
-  problem: NameIssues[keyof NameIssues]
-): NameIssue {
-  const messageGetter = TrajectoryNameErrorMessages[problem.kind] as (
-    issue: typeof problem
-  ) => [string, string];
-  const messages = messageGetter(problem);
-  return {
-    ...problem,
-    uiMessage: messages[0],
-    codegenMessage: messages[1]
-  };
+function issueMessage(problem: NameIssues[NameIssueKind]): string {
+  switch (problem.kind) {
+    case "Empty":
+      return "Empty";
+    case "InvalidStartCharacter":
+      return "Must start with letter";
+    case "InvalidCharacter":
+      return `Can only use letters, 0-9, and _. Can't use ${problem.character.map((c) => `${c.replace(" ", "[space]")}`).join(" ")}`;
+    case "IsJavaKeyword":
+      return "Can't be Java keyword";
+    case "IsPythonKeyword":
+      return "Can't be Python keyword";
+  }
 }
 export function isValidIdentifier(name: string): NameIssue | undefined {
   const problem = internalIsIdentifier(name);
-  if (problem === undefined) return undefined;
-  return addErrorMessages(problem);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function testIdentifierValidators(): boolean {
-  const OK_TEST_CASES = ["test", "NewPath"];
-  const ISSUE_TEST_CASES = {
-    Empty: [""],
-    InvalidStartCharacter: [], // TODO
-    InvalidCharacter: ["New Path"], // TODO
-    IsJavaKeyword: JAVA_KEYWORDS,
-    IsPythonKeyword: PYTHON_KEYWORDS,
-    IsMathJSDefined: [],
-    Exists: OK_TEST_CASES
-  } as const satisfies { [I in NameIssueKind]: string[] };
-  return (
-    Object.entries(ISSUE_TEST_CASES).every(([issueType, names]) =>
-      names
-        .map((name) => {
-          if ((issueType as NameIssueKind) === "Exists") {
-            if (OK_TEST_CASES.includes(name)) {
-              return { kind: "Exists", name };
-            }
-
-            // Expect failure because the name is already in use.
-            return isValidIdentifier(name);
-          } else {
-            // Skip in-use checks and expect the name to be otherwise invalid.
-            return isValidIdentifier(name);
-          }
-        })
-        .every((issue) => issue !== undefined && issue.kind === issueType)
-    ) &&
-    OK_TEST_CASES.map((name) => isValidIdentifier(name)).every(
-      (issue) => issue === undefined
-    )
-  );
+  if (problem === undefined) {
+    return undefined;
+  }
+  return { ...problem, uiMessage: issueMessage(problem) };
 }

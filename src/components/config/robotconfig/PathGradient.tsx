@@ -1,8 +1,4 @@
-import {
-  DifferentialSample,
-  SwerveSample
-} from "../../../document/schema/DocumentTypes";
-import { IDocumentStore } from "../../../document/DocumentModel";
+import { DifferentialSample, SwerveSample } from "@choreo/document";
 
 /**
  * Represents a path gradient.
@@ -26,7 +22,12 @@ export type PathGradientArgs<S extends SwerveSample | DifferentialSample> = {
   /**
    * Document model.
    */
-  documentModel: IDocumentStore;
+  documentModel: {
+    robotConfig: {
+      wheelMaxVelocity: number;
+      radius: { value: number };
+    };
+  };
 };
 export type PathGradient = {
   /**
@@ -48,7 +49,9 @@ export type PathGradient = {
    *
    * @returns The gradient value as a string.
    */
-  function: (args: PathGradientArgs<any>) => string;
+  function: (
+    args: PathGradientArgs<SwerveSample | DifferentialSample>
+  ) => string;
 };
 
 /**
@@ -63,7 +66,9 @@ class PathGradientFunctions {
    *
    * @returns The "select-yellow" color.
    */
-  static none(_args: PathGradientArgs<any>): string {
+  static none(
+    _args: PathGradientArgs<SwerveSample | DifferentialSample>
+  ): string {
     return "var(--select-yellow)";
   }
 
@@ -78,12 +83,12 @@ class PathGradientFunctions {
     samples,
     index,
     documentModel
-  }: PathGradientArgs<any>): string {
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     const sample = samples[index];
 
     // Linear velocity magnitude
     let v = 0;
-    if (sample.vl !== undefined) {
+    if ("vl" in sample) {
       v = Math.abs(sample.vl + sample.vr) / 2;
     } else {
       v = Math.hypot(sample.vx, sample.vy);
@@ -105,7 +110,10 @@ class PathGradientFunctions {
    *
    * @returns The color value in HSL format.
    */
-  static progress({ samples, index }: PathGradientArgs<any>): string {
+  static progress({
+    samples,
+    index
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     // Scale progress to [0, 1], invert the range, then scale to red-green hue
     // [0, 100]
     return `hsl(${100 * (1 - index / samples.length)}, 100%, 50%)`;
@@ -118,12 +126,15 @@ class PathGradientFunctions {
    *
    * @returns The color value in HSL format.
    */
-  static linearAcceleration({ samples, index }: PathGradientArgs<any>): string {
+  static linearAcceleration({
+    samples,
+    index
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     const sample = samples[index];
 
     // Linear acceleration magnitude
     let acceleration = 0;
-    if (sample.vl !== undefined) {
+    if ("vl" in sample) {
       acceleration = Math.abs(sample.al + sample.ar) / 2;
     } else {
       acceleration = Math.hypot(sample.ax, sample.ay);
@@ -142,7 +153,10 @@ class PathGradientFunctions {
    *
    * @returns The color value in HSL format.
    */
-  static intervalDt({ samples, index }: PathGradientArgs<any>): string {
+  static intervalDt({
+    samples,
+    index
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     const dt = samples[index + 1].t - samples[index].t;
     return `hsl(${100 * (1.5 - 10 * dt)}, 100%, 50%)`;
   }
@@ -154,7 +168,10 @@ class PathGradientFunctions {
    *
    * @returns The color value in HSL format.
    */
-  static angularVelocity({ samples, index }: PathGradientArgs<any>): string {
+  static angularVelocity({
+    samples,
+    index
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     // Scale angular velocity magnitude to [0, 1] using artificial 2π rad/s max,
     // then normalize to red-green hue [0, 100]
     return `hsl(${100 * (Math.abs(samples[index].omega) / (2 * Math.PI))}, 100%, 50%)`;
@@ -166,7 +183,9 @@ class PathGradientFunctions {
    *
    * @returns The color value in HSL format.
    */
-  static splitTrajectories({ section }: PathGradientArgs<any>): string {
+  static splitTrajectories({
+    section
+  }: PathGradientArgs<SwerveSample | DifferentialSample>): string {
     if (section == 0) {
       return "var(--select-yellow)";
     }

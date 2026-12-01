@@ -43,8 +43,9 @@ const shortcuts = {
     "Shift + 1 through Shift + 4": "Change type of selected waypoint",
     "Left Mouse Click":
       "Add waypoint type selected in navbar at click position",
-    "Left Arrow, X": "Select previous waypoint in path",
-    "Right Arrow, Z": "Select next waypoint in path",
+    "Left Arrow, Z": "Select previous waypoint in path",
+    "Right Arrow, X": "Select next waypoint in path",
+    F: "Add a waypoint at the selected pose",
     "Delete/Backspace": "Delete selected waypoint"
   },
   "Selected Waypoint Movement": {

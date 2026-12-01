@@ -49,6 +49,10 @@
   text-align: right;
 }
 
+.ExpressionInput {
+  font-size: 13px;
+}
+
 .Number:disabled {
   border-bottom: 1px solid var(--disabled-color);
   color: transparent;

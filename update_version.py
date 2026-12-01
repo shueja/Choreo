@@ -3,10 +3,11 @@
 """
 A utility script to update the version in multiple files.
 
-simply run `python update_version.py <version>` to update the version in the files.
+Run `python update_version.py <version>` with tomlkit installed and pnpm on PATH.
 """
 
 import re
+import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -89,22 +90,14 @@ LOCATIONS: list[VersionLocation] = [
         file_format="toml",
         function=cargo_version_string,
     ),
-    VersionLocation(
-        relative_path=Path("src-cli/Cargo.toml"),
-        version_path=["package", "version"],
-        file_format="toml",
-        function=cargo_version_string,
-    ),
-    VersionLocation(
-        relative_path=Path("src-core/Cargo.toml"),
-        version_path=["package", "version"],
-        file_format="toml",
-        function=cargo_version_string,
-    ),
 ]
 
 
 def update_version(version: str) -> None:
+    pnpm = shutil.which("pnpm")
+    if pnpm is None:
+        raise FileNotFoundError("pnpm is required to format versioned files")
+
     # Formats:
     #
     # v2024.2.3-193-g869a3ef
@@ -177,7 +170,7 @@ def update_version(version: str) -> None:
                 tomlkit.dump(og, f)
         else:
             raise ValueError(f"Unsupported file format: {location.file_format}")
-    subprocess.check_call(["pnpm", "prettier", "--write", "."])
+    subprocess.check_call([pnpm, "prettier", "--write", "."])
 
 
 if __name__ == "__main__":

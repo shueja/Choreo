@@ -1,38 +1,10 @@
-import {
-  DifferentialSample,
-  SwerveSample
-} from "../document/schema/DocumentTypes";
-
-/**
- * A port of WPILib's MathUtil.inputModulus
- */
-export function inputModulus(
-  input: number,
-  maximumInput: number,
-  minimumInput: number
-) {
-  const modulus = maximumInput - minimumInput;
-
-  // Wrap input if it's above the maximum input
-  const numMax = Math.trunc((input - minimumInput) / modulus);
-  input -= numMax * modulus;
-
-  // Wrap input if it's below the minimum input
-  const numMin = Math.trunc((input - maximumInput) / modulus);
-  input -= numMin * modulus;
-
-  return input;
-}
-
-/**
- * A port of WPILib's MathUtil.angleModulus
- */
-export function angleModulus(input: number) {
-  return inputModulus(input, Math.PI, -Math.PI);
-}
-
 export type Pose = { x: number; y: number; rot: number };
-export function storeToPose(store: SwerveSample | DifferentialSample) {
+export function wheelMaxVelocity(freeSpeed: number, gearing: number) {
+  return freeSpeed / gearing;
+}
+
+type TimedPose = { t: number; x: number; y: number; heading: number };
+export function storeToPose(store: TimedPose) {
   return { x: store.x, y: store.y, rot: store.heading };
 }
 export function interpolate(p1: Pose, p2: Pose, frac: number) {
@@ -49,7 +21,7 @@ export function interpolate(p1: Pose, p2: Pose, frac: number) {
 }
 export function sample(
   timeSeconds: number,
-  m_states: Array<SwerveSample> | Array<DifferentialSample>
+  m_states: TimedPose[]
 ): Pose | undefined {
   if (m_states.length == 0) {
     return undefined;
