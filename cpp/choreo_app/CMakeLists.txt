@@ -62,7 +62,6 @@ if(TARGET wpinet OR TARGET wpinet::wpinet)
     target_compile_features(choreo_generation_process PUBLIC cxx_std_23)
     target_link_libraries(choreo_generation_process PUBLIC choreo::document_app PRIVATE wpinet)
 
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/application_api.cpp")
     add_library(choreo_document_api src/application_api.cpp)
     add_library(choreo::document_api ALIAS choreo_document_api)
     target_compile_features(choreo_document_api PUBLIC cxx_std_23)
@@ -78,7 +77,6 @@ if(TARGET wpinet OR TARGET wpinet::wpinet)
     install(TARGETS choreo_server
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT choreo-server
     )
-    endif()
 endif()
 
 install(TARGETS choreo_document_app EXPORT choreo-document-app-targets
@@ -114,7 +112,7 @@ if(BUILD_TESTING)
     add_executable(choreo_document_core_test tests/document_test.cpp)
     target_link_libraries(choreo_document_core_test PRIVATE choreo::document_app)
     add_test(NAME choreo_document_core.snapshots COMMAND choreo_document_core_test "${CMAKE_CURRENT_BINARY_DIR}")
-    if(TARGET choreo_document_api)
+    if(TARGET choreo_generation_process)
         add_test(NAME choreo_server.help COMMAND choreo_server --help)
         add_test(NAME choreo_server.no_browser_help COMMAND choreo_server --no-browser --help)
         add_test(NAME choreo_server.invalid_argument COMMAND choreo_server --unknown)
