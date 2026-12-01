@@ -6,5 +6,8 @@
         "*.py": "python",
         "*.traj": "json"
     },
-    "java.configuration.updateBuildConfiguration": "interactive"
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "cmake.sourceDirectory": "${workspaceFolder}/cpp/choreo_app",
+    "cmake.buildDirectory": "${workspaceFolder}/cpp/choreo_app/build-clangcl",
+    "cmake.parallelJobs": 1
 }

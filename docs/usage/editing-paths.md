@@ -47,6 +47,8 @@ Empty Waypoint is the third button on the waypoints navbar. It does not directly
 
 This panel appears in the top left corner of the field when a waypoint is selected.
 
+In the server-backed interface, literal poses can be edited using the X and Y fields (meters) and the heading field (radians). Select **Show pose expression** to edit the full expression. For other expressions, the fields show evaluated values and are read-only; the existing **Replace pose expression with evaluated values** button explicitly converts them to editable literals.
+
 The checkbox next to the "Samples" input enables an override for the number of samples between this waypoint and the next.
 
 The "Split" checkbox splits the path at this waypoint. Split sections can be accessed individually in ChoreoLib.

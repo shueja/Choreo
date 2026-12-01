@@ -14,12 +14,14 @@ Grab the latest release for your platform on the [releases](https://github.com/S
 
 Check out the [docs](https://choreo.autos), which covers installation, usage, building, and robot code integration with ChoreoLib.
 
+For command-line trajectory generation, use the bundled `generator` executable.
+See [generator usage](generator/README.md#command-line-generation).
+
 ## Repository directory structure
 
 - [src](src) - Choreo frontend
 - [src-tauri](src-tauri) - Choreo backend
-- [src-cli](src-cli) - Choreo command-line generation tool
-- [src-core](src-core) - Rust code shared between the app and the CLI
+- [generator](generator) - native trajectory generator and command-line tool
 - [choreolib](choreolib) - ChoreoLib: robot-side library for loading and following Choreo paths
 - [trajoptlib](trajoptlib) - TrajoptLib: library used by Choreo to generate time-optimal trajectories for FRC robots
 - [docs](docs) - Source for the [documentation](https://choreo.autos)

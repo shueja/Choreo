@@ -1,10 +1,10 @@
 "component: backend":
   - changed-files:
-      - any-glob-to-any-file: ["src-core/**", "src-tauri/**"]
+      - any-glob-to-any-file: ["cpp/choreo_app/**", "src-tauri/**"]
 
 "component: cli":
   - changed-files:
-      - any-glob-to-any-file: ["src-cli/**"]
+      - any-glob-to-any-file: ["generator/**"]
 
 "component: choreolib-cpp":
   - changed-files:
