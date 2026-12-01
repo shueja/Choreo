@@ -21,7 +21,6 @@ option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 option(TRAJOPT_BUILD_EXAMPLES "Build examples" OFF)
 
 file(GLOB_RECURSE TrajoptLib_src src/*.cpp)
-list(FILTER TrajoptLib_src EXCLUDE REGEX rust_ffi.cpp)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS FALSE)
 add_library(TrajoptLib ${TrajoptLib_src})
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS TRUE)

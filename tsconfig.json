@@ -16,6 +16,6 @@
     "target": "esnext",
     "useDefineForClassFields": true
   },
-  "include": ["src/main.tsx", "src/globals.d.ts", "src/vite-env.d.ts"],
+  "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
