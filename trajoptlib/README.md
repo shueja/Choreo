@@ -20,11 +20,10 @@ TrajoptLib is a library for generating time-optimal drivetrain trajectories subj
   * On Windows 11 or greater, install [Visual Studio Community 2022](https://visualstudio.microsoft.com/vs/community/) and select the C++ programming language during installation
   * On Ubuntu 24.04 or greater, install GCC 14 via `sudo apt install g++-14`
   * On macOS 14 or greater, install the Xcode 15.3 command-line build tools via `xcode-select --install`
-* [CMake](https://cmake.org/download/) 3.28 or greater
+* [CMake](https://cmake.org/download/) 3.21 or greater
   * On Windows, install from the link above
   * On Linux, install via `sudo apt install cmake`
   * On macOS, install via `brew install cmake`
-* [Rust](https://www.rust-lang.org/) compiler
 * [Sleipnir](https://github.com/SleipnirGroup/Sleipnir)
 * [Catch2](https://github.com/catchorg/Catch2) (tests only)
 
@@ -64,15 +63,3 @@ The following build types can be specified via `-DCMAKE_BUILD_TYPE` during CMake
   * Release build type, but with debug info
 * MinSizeRel
   * Minimum size release build
-
-### Rust library
-
-On Windows, open a [Developer PowerShell](https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022). On Linux or macOS, open a Bash shell.
-
-```bash
-# Clone the repository
-git clone git@github.com:SleipnirGroup/Choreo
-cd Choreo/trajoptlib
-
-cargo build
-```
