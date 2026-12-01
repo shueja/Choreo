@@ -156,6 +156,9 @@ async function waypoint(page) {
 
 async function setPose(page, expression) {
   const input = page.getByRole("textbox", POSE_INPUT);
+  if (!(await input.isVisible())) {
+    await page.getByRole("button", { name: "Show pose expression" }).click();
+  }
   await input.click();
   await input.press("ControlOrMeta+A");
   await input.fill(expression);
@@ -179,6 +182,7 @@ test.beforeEach(async ({ page, appUrl }) => {
 test("expression inputs use a smaller font than numeric inputs", async ({
   page
 }) => {
+  await page.getByRole("button", { name: "Show pose expression" }).click();
   const pose = page.getByRole("textbox", POSE_INPUT);
   const variableInitializer = page.getByRole("textbox", {
     name: "New variable initializer"
@@ -187,6 +191,126 @@ test("expression inputs use a smaller font than numeric inputs", async ({
   await expect(pose).toHaveCSS("font-size", "13px");
   await expect(variableInitializer).toHaveCSS("font-size", "13px");
   await expect(samples).toHaveCSS("font-size", "16px");
+});
+
+test("literal pose fields edit only the chosen coordinate", async ({
+  page
+}) => {
+  const expression = "Pose2d(1 m, 2 m, 0.125 rad)";
+  await setPose(page, expression);
+  await page.getByRole("button", { name: "Hide pose expression" }).click();
+  const x = page.getByRole("textbox", { name: "X (m)" });
+  await x.fill("0");
+  await x.press("Enter");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.exp)
+    .toBe("Pose2d(0 m, 2 m, 0.125 rad)");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.val.translation.x)
+    .toBe(0);
+  await expect(page.getByRole("textbox", { name: "Y (m)" })).toHaveValue("2");
+  await expect(
+    page.getByRole("textbox", { name: "Heading (rad)" })
+  ).toHaveValue("0.125");
+});
+
+test("heading field edits preserve the translation expression", async ({
+  page
+}) => {
+  await setPose(page, "Pose2d(1 m, 2 m, 0 rad)");
+  const heading = page.getByRole("textbox", { name: "Heading (rad)" });
+  await heading.fill("-1.25");
+  await heading.press("Enter");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.exp)
+    .toBe("Pose2d(1 m, 2 m, -1.25 rad)");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.val.rotation.radians)
+    .toBe(-1.25);
+});
+
+test("editing Y preserves the other literal formatting", async ({ page }) => {
+  await setPose(page, "Pose2d(1.00 m, 2e0 m, 0.125 rad)");
+  const y = page.getByRole("textbox", { name: "Y (m)" });
+  await y.fill("3.5");
+  await y.press("Enter");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.exp)
+    .toBe("Pose2d(1.00 m, 3.5 m, 0.125 rad)");
+  await expect
+    .poll(async () => (await waypoint(page)).pose.val.translation.y)
+    .toBe(3.5);
+});
+
+test("rounded coordinate display does not change the stored pose", async ({
+  page
+}) => {
+  const expression = "Pose2d(1 m, 4.1659999999999995 m, 0 rad)";
+  await setPose(page, expression);
+  const y = page.getByRole("textbox", { name: "Y (m)" });
+  await expect(y).toHaveValue("4.166");
+  await y.focus();
+  await y.blur();
+  expect((await waypoint(page)).pose.exp).toBe(expression);
+});
+
+test("coordinate inputs appear on separate expression-styled rows", async ({
+  page
+}) => {
+  await page.getByRole("button", { name: "Show pose expression" }).click();
+  const pose = page.getByRole("textbox", POSE_INPUT);
+  const inputs = [
+    page.getByRole("textbox", { name: "X (m)" }),
+    page.getByRole("textbox", { name: "Y (m)" }),
+    page.getByRole("textbox", { name: "Heading (rad)" })
+  ];
+  const fontSize = await pose.evaluate(
+    (element) => getComputedStyle(element).fontSize
+  );
+  const boxes = await Promise.all(inputs.map((input) => input.boundingBox()));
+  for (const input of inputs) {
+    await expect(input).toHaveCSS("font-size", fontSize);
+  }
+  expect(boxes.every((box) => box !== null)).toBe(true);
+  expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+  expect(boxes[2].y).toBeGreaterThan(boxes[1].y);
+});
+
+test("invalid coordinate input is reported without changing the pose", async ({
+  page
+}) => {
+  const before = (await waypoint(page)).pose.exp;
+  const x = page.getByRole("textbox", { name: "X (m)" });
+  await x.fill("12abc");
+  await x.press("Enter");
+  await expect(x).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Enter a finite number.")).toBeVisible();
+  expect((await waypoint(page)).pose.exp).toBe(before);
+  await x.focus();
+  await x.press("Escape");
+  await expect(x).toHaveAttribute("aria-invalid", "false");
+  expect((await waypoint(page)).pose.exp).toBe(before);
+});
+
+test("formula poses stay intact and require explicit conversion for coordinate edits", async ({
+  page
+}) => {
+  const expression = NON_LITERAL_POSES[0].expression;
+  await setPose(page, expression);
+  await expect(page.getByRole("textbox", { name: "X (m)" })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Y (m)" })).toBeDisabled();
+  await expect(
+    page.getByRole("textbox", { name: "Heading (rad)" })
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Hide pose expression" }).click();
+  await page.getByRole("button", { name: "Show pose expression" }).click();
+  await expect(page.getByRole("textbox", POSE_INPUT)).toHaveValue(expression);
+  expect((await waypoint(page)).pose.exp).toBe(expression);
+  await page.getByRole("button", { name: CONVERT_LABEL }).click();
+  await expect(page.getByRole("textbox", { name: "X (m)" })).toBeEnabled();
+  await expect
+    .poll(async () => (await waypoint(page)).pose.exp)
+    .not.toBe(expression);
 });
 
 for (const marker of ["translation", "heading"]) {

@@ -13,7 +13,6 @@
   line-height: 1.4;
 }
 
-
 .indexBadge {
   display: flex;
   width: 24px;
@@ -37,4 +36,27 @@
 
 .controls .MuiToggleButton-root.Mui-selected {
   color: var(--select-yellow);
+}
+.coordinates {
+  display: grid;
+  gap: 2px;
+}
+
+.coordinate {
+  display: grid;
+  grid-template-columns: 12ch minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  column-gap: 1ch;
+}
+
+.coordinate input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.coordinateError {
+  grid-column: 2;
+  color: #ff7777;
 }

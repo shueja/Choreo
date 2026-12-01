@@ -3,8 +3,10 @@ const LENGTH_UNIT = "(?:m|meter)";
 const ANGLE_UNIT = "(?:rad|radian)";
 const SEPARATOR = String.raw`(?:\s+|\s*\*\s*)`;
 const poseLiteral = new RegExp(
-  String.raw`^\s*Pose2d\s*\(\s*(${NUMBER})${SEPARATOR}${LENGTH_UNIT}\s*,\s*(${NUMBER})${SEPARATOR}${LENGTH_UNIT}\s*,\s*(${NUMBER})${SEPARATOR}${ANGLE_UNIT}\s*\)\s*$`
+  String.raw`^\s*Pose2d\s*\(\s*(${NUMBER})${SEPARATOR}${LENGTH_UNIT}\s*,\s*(${NUMBER})${SEPARATOR}${LENGTH_UNIT}\s*,\s*(${NUMBER})${SEPARATOR}${ANGLE_UNIT}\s*\)\s*$`,
+  "d"
 );
+const numberLiteral = new RegExp(String.raw`^${NUMBER}$`);
 const poseHeading = new RegExp(
   String.raw`^(\s*Pose2d\s*\(\s*${NUMBER}${SEPARATOR}${LENGTH_UNIT}\s*,\s*${NUMBER}${SEPARATOR}${LENGTH_UNIT}\s*,\s*)${NUMBER}${SEPARATOR}${ANGLE_UNIT}(\s*\)\s*)$`
 );
@@ -12,12 +14,25 @@ const poseTranslation = new RegExp(
   String.raw`^(\s*Pose2d\s*\(\s*)${NUMBER}${SEPARATOR}${LENGTH_UNIT}\s*,\s*${NUMBER}${SEPARATOR}${LENGTH_UNIT}(\s*,\s*${NUMBER}${SEPARATOR}${ANGLE_UNIT}\s*\)\s*)$`
 );
 
-export function isLiteralWaypointPose(expression: string): boolean {
+export function literalWaypointComponents(
+  expression: string
+): { x: number; y: number; heading: number } | null {
   const match = poseLiteral.exec(expression);
-  return (
-    match !== null &&
-    match.slice(1).every((value) => Number.isFinite(Number(value)))
-  );
+  if (
+    !match ||
+    !match.slice(1).every((value) => Number.isFinite(Number(value)))
+  ) {
+    return null;
+  }
+  return {
+    x: Number(match[1]),
+    y: Number(match[2]),
+    heading: Number(match[3])
+  };
+}
+
+export function isLiteralWaypointPose(expression: string): boolean {
+  return literalWaypointComponents(expression) !== null;
 }
 
 export function literalWaypointPose(
@@ -26,6 +41,29 @@ export function literalWaypointPose(
   heading: number
 ): string {
   return `Pose2d(${x} m, ${y} m, ${heading} rad)`;
+}
+
+export function parseWaypointNumber(source: string): number | null {
+  const text = source.trim();
+  const value = Number(text);
+  return numberLiteral.test(text) && Number.isFinite(value) ? value : null;
+}
+
+export function replaceLiteralWaypointComponent(
+  expression: string,
+  component: "x" | "y" | "heading",
+  value: number
+): string | null {
+  if (!isLiteralWaypointPose(expression) || !Number.isFinite(value)) {
+    return null;
+  }
+  const match = poseLiteral.exec(expression);
+  const index = component === "x" ? 1 : component === "y" ? 2 : 3;
+  const range = match?.indices?.[index];
+  if (!range) {
+    return null;
+  }
+  return expression.slice(0, range[0]) + value + expression.slice(range[1]);
 }
 
 export function roundWaypointDragValue(value: number): number {
