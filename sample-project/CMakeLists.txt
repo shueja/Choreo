@@ -1,15 +1,17 @@
 cmake_minimum_required(VERSION 3.21)
-project(wpilib_expression_sample LANGUAGES CXX)
+project(choreo_expression_sample LANGUAGES CXX)
 
 include(FetchContent)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/FetchWPILib.cmake")
 fetch_wpilib()
 
-find_package(wpilib-expression CONFIG REQUIRED)
+find_package(choreo-expression-evaluation CONFIG REQUIRED)
 
 add_executable(expression_sample main.cpp)
 target_compile_features(expression_sample PRIVATE cxx_std_23)
-target_link_libraries(expression_sample PRIVATE wpilib::expression)
+target_link_libraries(expression_sample PRIVATE choreo::expression_evaluation)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/CopyRuntimeDlls.cmake")
+choreo_copy_runtime_dlls(expression_sample)
 
 enable_testing()
 add_test(NAME expression_sample_smoke COMMAND expression_sample --smoke)

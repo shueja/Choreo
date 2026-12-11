@@ -1,4 +1,4 @@
-#include <wpilib-expression/expression.hpp>
+#include <choreo/expression/evaluation/expression.hpp>
 
 #include <cmath>
 #include <exception>
@@ -13,24 +13,24 @@
 #include <vector>
 
 using wpilib::expression::EvaluationContext;
-using wpilib::expression::From;
-using wpilib::expression::In;
+using wpilib::expression::from;
+using wpilib::expression::in;
 using wpilib::expression::VariableDefinition;
 
 namespace {
 
 int RunSmokeTest() {
   EvaluationContext context;
-  context.SetVariables({{"offset", "", "offset", "3 ft"}});
-  auto length = From(1.0, units::precise::m).units();
-  auto result = context.Evaluate("2 m + offset", length);
-  if (auto meters = In(result, units::precise::m);
+  context.set_variables({{"offset", "", "offset", "3 ft"}});
+  auto length = from(1.0, units::precise::m).units();
+  auto result = context.evaluate("2 m + offset", length);
+  if (auto meters = in(result, units::precise::m);
       !meters || std::abs(*meters - 2.9144) > 1e-10) {
     std::println(stderr, "expression library smoke test failed");
     return 1;
   }
 
-  auto pose = context.EvaluatePose2d("Pose2d(3 m, 4 m, 90 deg)");
+  auto pose = context.evaluate_pose("Pose(3 m, 4 m, 90 deg)");
   if (std::abs(pose.X().value() - 3.0) > 1e-10 ||
       std::abs(pose.Y().value() - 4.0) > 1e-10) {
     std::println(stderr, "WPILib geometry smoke test failed");
@@ -60,14 +60,14 @@ bool LoadVariables(EvaluationContext& context, const char* variablesPath) {
       }
       std::istringstream fields(line.substr(0, separator));
       VariableDefinition definition;
-      fields >> definition.id >> definition.namespacePath >> definition.name;
+      fields >> definition.id >> definition.namespace_path >> definition.name;
       std::string extra;
       if (!fields || (fields >> extra)) {
         throw std::invalid_argument("expected id, namespace, and name on line " +
                                     std::to_string(lineNumber));
       }
-      if (definition.namespacePath == "-") {
-        definition.namespacePath.clear();
+      if (definition.namespace_path == "-") {
+        definition.namespace_path.clear();
       }
       auto expression = line.substr(separator + 1);
       auto first = expression.find_first_not_of(" \t");
@@ -81,7 +81,7 @@ bool LoadVariables(EvaluationContext& context, const char* variablesPath) {
     if (setupFile.bad()) {
       throw std::runtime_error("could not read variables file");
     }
-    context.SetVariables(std::move(definitions));
+    context.set_variables(std::move(definitions));
   } catch (const std::exception& error) {
     std::println(stderr, "Invalid variables file {}: {}", variablesPath, error.what());
     return false;
@@ -108,7 +108,7 @@ int RunRepl(const char* variablesPath) {
       continue;
     }
     try {
-      auto result = context.Evaluate(source);
+      auto result = context.evaluate(source);
       std::println("{} {}", result.value() * result.units().multiplier(),
                    units::to_string(result.units()));
     } catch (const std::exception& error) {

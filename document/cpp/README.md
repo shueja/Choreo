@@ -2,7 +2,7 @@
 
 This project contains shared document types and a v4 robot trajectory loader.
 The shared target uses WPILib and wpilib-extras; it does not depend on Immer or
-wpilib-expression. The separate `cpp/choreo_app` project provides the app's
+the expression evaluation library. The separate `cpp/choreo_app` project provides the app's
 document store, expression evaluation, and history.
 
 Configure with a C++23 compiler supported by WPILib, then build and test:
@@ -76,7 +76,7 @@ When changing a schema:
 	and reload; generation `config`, `snapshot`, and `output` are frozen and
 	must not be rewritten or reevaluated against current variables.
 5. Keep `choreo::document_core` robot-safe: its public headers and transitive
-	dependencies must not require Immer, LLNL units, or `wpilib-expression`.
+	dependencies must not require Immer, LLNL units, or expression evaluation.
 	Those belong in `choreo::document_app` and `cpp/choreo_app/`. Check both
 	projects' CMake install components when adding app-only headers or sources.
 	Robot code consumes WPILib samples, not the
@@ -109,6 +109,6 @@ ctest --test-dir .\cpp\choreo_app\build --output-on-failure
 ```
 
 If changing expression syntax or bindings, also build and run the tests in
-`wpilib-expression/`. `tests/consumer/` is a separate installed-package
+`expression/`. `tests/consumer/` is a separate installed-package
 consumer for checking the exported robot and app targets; it needs the
 installed dependencies described above.

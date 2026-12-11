@@ -1,4 +1,4 @@
-file(WRITE "${TEST_DIR}/repl-test-input.txt" ":reload\n2 m + offset\ntarget.Rotation().Degrees()\ntarget.Rotation().Degrees() / deg\n:quit\n")
+file(WRITE "${TEST_DIR}/repl-test-input.txt" ":reload\n2 m + offset\ntarget.Rotation().Degrees()\ntarget.Rotation().Degrees() / deg\nfield.points.box.XWidth()\nfield.points.center_box.Size()\n:quit\n")
 execute_process(
     COMMAND "${SAMPLE}" --variables "${VARIABLES}"
     INPUT_FILE "${TEST_DIR}/repl-test-input.txt"
@@ -7,7 +7,8 @@ execute_process(
     ERROR_VARIABLE error
 )
 if(NOT result EQUAL 0 OR NOT output MATCHES "Variables reloaded\\." OR NOT output MATCHES "2\\.9144 m" OR
-    NOT output MATCHES "1\\.570[0-9]+ deg" OR NOT output MATCHES "90" OR NOT error STREQUAL "")
+    NOT output MATCHES "1\\.570[0-9]+ deg" OR NOT output MATCHES "90" OR
+    NOT output MATCHES "> 2 m" OR NOT output MATCHES "> 3 " OR NOT error STREQUAL "")
     message(FATAL_ERROR "Variables REPL failed (${result}): ${output} ${error}")
 endif()
 

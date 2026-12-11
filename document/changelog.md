@@ -4,10 +4,10 @@
 * Persistent UUIDs added throughout to give document objects consistent identity across frontend and backend:
    * project file root
    * trajectory file root
-   * Variables are now keyed by UUID to make renames less of a mess and make sorting within the serialization more consistent (yet less related to variable names)
    * Waypoints, constraints, event markers are now given UUIDs.
    * Constraints and event markers refer to waypoints by `"first" | "last" | {"uuid":"waypointUUID"}`
-* Removed the concept that a "snapshot" of trajectory parameters and/or robot config is a variant of the structure, but with doubles instead of `{exp, val}` expressions. There is still snapshotting functionality but it uses the full structure for simplicity. This also better enables reverting to the last successful generation.
+* Trajectory parameter snapshots retain their expression structures. Robot config
+  snapshots instead store the evaluated values used for generation.
 
 ## UUID representation
 * UUIDs use canonical 8-4-4-4-12 hexadecimal strings in persisted files and API resource identifiers.
@@ -183,165 +183,59 @@ and `Heading`, with more to be added as part of v4 before it is finalized.
 ## Project
 
 ### Robot Config
-Completely reworked to support more robot variety. Example:
+The project stores a nullable cache of the last evaluated robot config. The
+standalone variables document beside the project is authoritative; its `config`
+namespace defines the config and exactly one drive-kind subnamespace. The cache
+contains SI values, including the drive type derived from that subnamespace,
+and may be stale when the variables document has errors. Trajectory config
+snapshots retain the evaluated values used for generation.
+
+The `wheels` object contains exactly one configuration matching `driveType`.
+Swerve module positions and bumpers are polygons. Mecanum retains four named
+wheel positions; differential uses a track width. Example:
 ```json
 {
-  "mass": {
-    "exp": "125 lbs",
-    "val": 56.69904625
-  },
-  "inertia": {
-    "exp": "5 kg m^2",
-    "val": 5.0
-  },
-  "gearing": {
-    "exp": "6.75",
-    "val": 6.75
-  },
-  "radius": {
-    "exp": "2 in",
-    "val": 0.0508
-  },
-  "cof": {
-    "exp": "1.2",
-    "val": 1.2
-  },
-  "differentialTrackwidth": {
-    "exp": "22 in",
-    "val": 0.5588
-  },
-  "wheels": [ // exactly 4 elements offset from robot center of rotation, users encouraged to match the order in their Kinematics, but it doesn't actually matter
-    {
-      "x": { "exp": "11 in", "val": 0.2794 },
-      "y": { "exp": "11 in", "val": 0.2794 }
-    },
-    {
-      "x": { "exp": "-11 in", "val": -0.2794 },
-      "y": { "exp": "11 in", "val": 0.2794 }
-    },
-    {
-      "x": { "exp": "-11 in", "val": -0.2794 },
-      "y": { "exp": "-11 in", "val": -0.2794 }
-    },
-    {
-      "x": { "exp": "11 in", "val": 0.2794 },
-      "y": { "exp": "-11 in", "val": -0.2794 }
+  "driveType": "Swerve",
+  "mass": 56.69904625,
+  "inertia": 5.0,
+  "gearing": 6.75,
+  "radius": 0.0508,
+  "cof": 1.2,
+  "wheels": {
+    "swerve": {
+      "modules": {
+        "vertices": [
+          { "x": 0.2794, "y": 0.2794 },
+          { "x": 0.2794, "y": -0.2794 },
+          { "x": -0.2794, "y": -0.2794 },
+          { "x": -0.2794, "y": 0.2794 }
+        ]
+      }
     }
-  ],
-  "bumpers": [
-    {
-      "x": { "exp": "16 in", "val": 0.4064 },
-      "y": { "exp": "11 in", "val": 0.2794 }
-    },
-    {
-      "x": { "exp": "-16 in", "val": -0.4064 },
-      "y": { "exp": "11 in", "val": 0.2794 }
-    },
-    {
-      "x": { "exp": "-16 in", "val": -0.4064 },
-      "y": { "exp": "-11 in", "val": -0.2794 }
-    },
-    {
-      "x": { "exp": "16 in", "val": 0.4064 },
-      "y": { "exp": "-11 in", "val": -0.2794 }
-    }
-  ],
+  },
+  "bumpers": {
+    "vertices": [
+      { "x": 0.4064, "y": 0.2794 },
+      { "x": 0.4064, "y": -0.2794 },
+      { "x": -0.4064, "y": -0.2794 },
+      { "x": -0.4064, "y": 0.2794 }
+    ]
+  },
   "motor": {
-    "freeSpeed": {
-      "exp": "6000 RPM",
-      "val": 628.3185307
-    },
-    "stallTorque": {
-      "exp": "1.2 N*m",
-      "val": 1.2
-    },
-    "kT": {
-      "exp": "0.018 N*m/A",
-      "val": 0.018
-    },
-    "kV": {
-      "exp": "0.02 V*s/rad",
-      "val": 0.02
-    },
-    "supplyLimit": {
-      "exp": "40 A",
-      "val": 40.0
-    },
-    "statorLimit": {
-      "exp": "80 A",
-      "val": 80.0
-    }
+    "freeSpeed": 628.3185307,
+    "stallTorque": 1.2,
+    "kT": 0.018,
+    "kV": 0.02,
+    "supplyLimit": 40.0,
+    "statorLimit": 80.0
   }
 }
 ```
 
 ### Variables
-There are dimensioned scalar "expression" variables and multiple types of geometric variables:
-Structure of an individual expression variable:
-```json
-{
-    "name": "MyVariable",
-    "dimension": "LinAcc",
-    "value": {
-      "exp": "4 m/s^2",
-      "val": 4.0
-    }
-  }
-```
-
-Structure of an individual geometry variable:
-```json
-{
-    "name": "StartingLocation",
-    "value": Translation2e | Pose2e | Region2e | Polygon2e
-}
-```
-
-The Variables type has five UUID-keyed dictionaries for different types of variables, where each key is the UUID of the variable and the value is the variable object.
-
-Example of the Variables type:
-```json
-{
-  "expressions": {
-    "a-variable-uuid1": {
-      "name": "MyVariable",
-      "dimension": "LinAcc",
-      "value": {
-        "exp": "4 m/s^2",
-        "val": 4.0
-      }
-    }
-  },
-  "translations": {
-    "a-variable-uuid2": {
-      "name": "StartingLocation",
-      "value": Translation2e
-    }
-  },
-  "poses": {},
-  "regions": {},
-  "polygons": {}
-}
-```
-
-Names need to be unique across all variable types.
-
-### Dimensions
-The list of possible dimensions and their base SI units includes:
-* Number: dimensionless scalar
-* Length: meters (m)
-* LinVel: meters per second (m/s)
-* LinAcc: meters per second squared (m/s^2)
-* Angle: radians (rad)
-* AngVel: radians per second (rad/s)
-* AngAcc: radians per second squared (rad/s^2)
-* Time: seconds (s)
-* Mass: kilograms (kg)
-* Torque: newton meters (N*m)
-* MoI: kilogram square meters (kg*m^2)
-* Current: amperes (A)
-* KT: newton meters per ampere (N*m/A)
-* KV: volts seconds per radian (V*s/rad)
+Variable and config declarations are stored in the separate text document,
+not in the project JSON. Declaration order is significant: expressions refer
+only to earlier declarations, using fully qualified namespace paths.
 
 ### Codegen
 The code generation schema has not changed since v3. The fields are `root`,
