@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/progress.schema.json",
+  "$id": "https://choreo.autos/schemas/progress.schema.json",
   "title": "Choreo Progress Update Schema",
   "$defs": {
     "IncompleteTrajectoryProgressMessage": {

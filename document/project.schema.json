@@ -1,259 +1,40 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/project.schema.json",
+  "$id": "https://choreo.autos/schemas/project.schema.json",
   "title": "Choreo Project File Schema",
   "$defs": {
-    "ScalarDimension": {
-      "type": "object",
-      "description": "Sparse LLNL units base-unit exponents. Omit zero-valued powers; an empty object is dimensionless.",
-      "properties": {
-        "meter": { "type": "integer" },
-        "kilogram": { "type": "integer" },
-        "second": { "type": "integer" },
-        "ampere": { "type": "integer" },
-        "kelvin": { "type": "integer" },
-        "mole": { "type": "integer" },
-        "candela": { "type": "integer" },
-        "currency": { "type": "integer" },
-        "count": { "type": "integer" },
-        "radian": { "type": "integer" }
-      },
-      "additionalProperties": false
-    },
-    "VariableType": {
-      "type": "string",
-      "enum": [
-        "Quantity",
-        "Pose2d",
-        "Translation2d",
-        "Polygon2d",
-        "Rotation2d",
-        "Transform2d",
-        "Twist2d",
-        "Rectangle2d",
-        "Ellipse2d"
-      ],
-      "description": "Value type supported by wpilib-expression."
-    },
-    "VariableBase": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "Expression-language identifier."
-        },
-        "namespacePath": {
-          "type": "string",
-          "pattern": "^(?:[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)?$",
-          "description": "Dot-separated namespace path; empty for the root namespace."
-        },
-        "expression": {
-          "type": "string",
-          "minLength": 1,
-          "description": "wpilib-expression source used to calculate the value."
-        }
-      },
-      "required": ["name", "namespacePath", "expression"]
-    },
-    "QuantityVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Quantity" },
-            "dimension": { "$ref": "#/$defs/ScalarDimension" },
-            "value": {
-              "type": "number",
-              "description": "Latest evaluated value in SI base units."
-            }
-          },
-          "required": ["type", "dimension", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Pose2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Pose2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiPose2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Translation2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Translation2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiTranslation2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Polygon2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Polygon2d" },
-            "value": { "$ref": "./shared.schema.json#/$defs/Polygon2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Rotation2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Rotation2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiRotation2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Transform2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Transform2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiTransform2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Twist2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Twist2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiTwist2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Rectangle2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Rectangle2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiRectangle2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "Ellipse2dVariableEntry": {
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/VariableBase" },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "Ellipse2d" },
-            "value": { "$ref": "./wpi.schema.json#/$defs/WpiEllipse2d" }
-          },
-          "required": ["type", "value"]
-        }
-      ],
-      "unevaluatedProperties": false
-    },
-    "ExpressionVariableEntry": {
-      "oneOf": [
-        { "$ref": "#/$defs/QuantityVariableEntry" },
-        { "$ref": "#/$defs/Pose2dVariableEntry" },
-        { "$ref": "#/$defs/Translation2dVariableEntry" },
-        { "$ref": "#/$defs/Polygon2dVariableEntry" },
-        { "$ref": "#/$defs/Rotation2dVariableEntry" },
-        { "$ref": "#/$defs/Transform2dVariableEntry" },
-        { "$ref": "#/$defs/Twist2dVariableEntry" },
-        { "$ref": "#/$defs/Rectangle2dVariableEntry" },
-        { "$ref": "#/$defs/Ellipse2dVariableEntry" }
-      ],
-      "description": "Named wpilib-expression variable with a persisted type and latest evaluated value."
-    },
-    "Variables": {
-      "type": "object",
-      "description": "All document-level variables keyed by stable UUID.",
-      "properties": {
-        "variables": {
-          "type": "object",
-          "propertyNames": { "$ref": "./shared.schema.json#/$defs/UUID" },
-          "additionalProperties": { "$ref": "#/$defs/ExpressionVariableEntry" }
-        },
-        "order": {
-          "type": "array",
-          "items": { "$ref": "./shared.schema.json#/$defs/UUID" },
-          "uniqueItems": true,
-          "description": "Stable declaration order for variable IDs. Omitted in older documents, where UUID order is used."
-        }
-      },
-      "required": ["variables"],
-      "additionalProperties": false
-    },
     "MotorConfig": {
       "type": "object",
       "description": "Drivetrain motor model parameters.",
       "properties": {
         "freeSpeed": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "No-load speed (rad/s)"
         },
         "stallTorque": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Stall torque (N·m)"
         },
         "kT": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Torque constant (N·m/A)"
         },
         "kV": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Back-EMF constant (V·s/rad)"
         },
         "supplyLimit": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Supply current limit (A)"
         },
         "statorLimit": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Stator current limit (A)"
         }
       },
@@ -269,37 +50,47 @@
     },
     "RobotConfig": {
       "type": "object",
-      "description": "Complete physical robot configuration.",
+      "description": "Cached evaluated robot configuration. The config namespace in the standalone variables document is authoritative; this value may be stale.",
       "properties": {
+        "driveType": {
+          "$ref": "./shared.schema.json#/$defs/DriveType",
+          "description": "Drive type derived from the config namespace's drive configuration."
+        },
         "mass": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Robot mass (kg)"
         },
         "inertia": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Moment of inertia (kg·m²)"
         },
         "gearing": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Motor-to-wheel gear ratio (dimensionless)"
         },
         "radius": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Wheel radius (m)"
         },
         "cof": {
-          "$ref": "./shared.schema.json#/$defs/Expr",
+          "type": "number",
+          "exclusiveMinimum": 0,
           "description": "Wheel coefficient of friction (dimensionless)"
         },
         "wheels": {
           "type": "object",
-          "description": "Drive-type-specific wheel configuration. One or more drive types may be configured.",
+          "description": "Exactly one drive-type-specific wheel configuration, matching driveType.",
           "properties": {
             "differential": {
               "type": "object",
               "properties": {
                 "trackwidth": {
-                  "$ref": "./shared.schema.json#/$defs/Expr",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
                   "description": "Distance between the left and right wheel contact patches (m)"
                 }
               },
@@ -309,47 +100,52 @@
             "swerve": {
               "type": "object",
               "properties": {
-                "modules": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "./shared.schema.json#/$defs/TranslationExpr"
-                  },
-                  "minItems": 4,
-                  "maxItems": 4,
-                  "description": "Module positions relative to robot center. Order is not assumed in the optimizer. (m)"
+                "positions": {
+                  "$ref": "./shared.schema.json#/$defs/Polygon2d",
+                  "description": "At least three distinct wheel positions in declaration order (m); convexity and winding are not required.",
+                  "x-choreo-coordinate-frame": "robot",
+                  "properties": {
+                    "vertices": { "minItems": 3, "uniqueItems": true }
+                  }
                 }
               },
-              "required": ["modules"],
+              "required": ["positions"],
               "additionalProperties": false
             },
             "mecanum": {
               "type": "object",
               "properties": {
-                "frontLeft": {
-                  "$ref": "./shared.schema.json#/$defs/TranslationExpr"
-                },
-                "frontRight": {
-                  "$ref": "./shared.schema.json#/$defs/TranslationExpr"
-                },
-                "backLeft": {
-                  "$ref": "./shared.schema.json#/$defs/TranslationExpr"
-                },
-                "backRight": {
-                  "$ref": "./shared.schema.json#/$defs/TranslationExpr"
+                "positions": {
+                  "$ref": "./shared.schema.json#/$defs/Rectangle2d",
+                  "description": "Rectangle whose corners define the four wheel positions (m), with positive local x and y widths.",
+                  "x-choreo-coordinate-frame": "robot",
+                  "properties": {
+                    "xWidth": { "exclusiveMinimum": 0 },
+                    "yWidth": { "exclusiveMinimum": 0 }
+                  }
                 }
               },
-              "required": ["frontLeft", "frontRight", "backLeft", "backRight"],
+              "required": ["positions"],
               "additionalProperties": false
             }
           },
           "minProperties": 1,
+          "maxProperties": 1,
           "additionalProperties": false
         },
-        "bumpers": { "$ref": "./shared.schema.json#/$defs/PolygonExpr" },
+        "bumpers": {
+          "$ref": "./shared.schema.json#/$defs/Polygon2d",
+          "description": "Implicitly closed convex nonzero-area bumper polygon with distinct vertices and either winding. Convexity and area are validated by Choreo.",
+          "x-choreo-coordinate-frame": "robot",
+          "properties": {
+            "vertices": { "minItems": 3, "uniqueItems": true }
+          }
+        },
 
         "motor": { "$ref": "#/$defs/MotorConfig" }
       },
       "required": [
+        "driveType",
         "mass",
         "inertia",
         "gearing",
@@ -359,7 +155,21 @@
         "bumpers",
         "motor"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "driveType": { "const": "Differential" } } },
+          "then": { "properties": { "wheels": { "required": ["differential"] } } }
+        },
+        {
+          "if": { "properties": { "driveType": { "const": "Swerve" } } },
+          "then": { "properties": { "wheels": { "required": ["swerve"] } } }
+        },
+        {
+          "if": { "properties": { "driveType": { "const": "Mecanum" } } },
+          "then": { "properties": { "wheels": { "required": ["mecanum"] } } }
+        }
+      ]
     },
     "CodeGenConfig": {
       "type": "object",
@@ -367,29 +177,38 @@
       "properties": {
         "root": {
           "type": "string",
-          "description": "Output root directory path. Empty string means 'not set'."
+          "minLength": 1,
+          "description": "Output root relative to the project directory; it may be outside that directory."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["Java", "C++", "Python"],
+          "description": "The single selected code-generation target language."
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional explicit Java package or C++ namespace when it cannot be inferred from the output path."
         },
         "genVars": {
           "type": "boolean",
-          "description": "Generate named variable accessors.",
-          "default": true
+          "description": "Generate named variable accessors."
         },
         "genTrajData": {
           "type": "boolean",
-          "description": "Generate data objects with details on each trajectory.",
-          "default": true
+          "description": "Generate data objects with details on each trajectory."
         },
         "useChoreoLib": {
           "type": "boolean",
-          "description": "Emit ChoreoLib-compatible API calls.",
-          "default": true
+          "description": "Include optional ChoreoLib-specific trajectory helpers; omitted means disabled."
         }
       },
+      "required": ["root", "language", "genVars", "genTrajData"],
       "additionalProperties": false
     },
     "ProjectFile": {
       "type": "object",
-      "description": "Contents of a .chor project file: robot config, drive type, document-level variables, and code-gen settings.",
+      "description": "Contents of a .chor project file. The standalone variables document is authoritative for variables and config declarations.",
       "properties": {
         "uuid": {
           "$ref": "./shared.schema.json#/$defs/UUID",
@@ -398,20 +217,34 @@
         "name": { "type": "string" },
         "version": {
           "type": "integer",
-          "minimum": 4,
+          "const": 4,
           "description": "File format version"
         },
-        "type": { "$ref": "./shared.schema.json#/$defs/DriveType" },
-        "variables": { "$ref": "#/$defs/Variables" },
-        "config": { "$ref": "#/$defs/RobotConfig" },
-        "codegen": { "$ref": "#/$defs/CodeGenConfig" }
+        "fieldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Symbolic field identifier resolved against the installed Choreo field catalog."
+        },
+        "variablesFile": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\.chex$",
+          "description": "Path to a .chex (Choreo Expressions) variables document, relative to and contained within the project directory. Choreo validates containment."
+        },
+        "config": {
+          "oneOf": [{ "$ref": "#/$defs/RobotConfig" }, { "type": "null" }],
+          "description": "Last evaluated robot config cache, or null if unavailable. Its drive type is derived from the variables document."
+        },
+        "codegen": {
+          "oneOf": [{ "$ref": "#/$defs/CodeGenConfig" }, { "type": "null" }]
+        }
       },
       "required": [
         "uuid",
         "name",
         "version",
-        "type",
-        "variables",
+        "fieldId",
+        "variablesFile",
         "config",
         "codegen"
       ],

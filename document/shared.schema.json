@@ -1,20 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/shared.schema.json",
+  "$id": "https://choreo.autos/schemas/shared.schema.json",
   "title": "Choreo Shared Definitions",
   "description": "Common schema definitions shared by project and trajectory files.",
   "$defs": {
     "Expr": {
       "type": "object",
-      "description": "A mathematical expression paired with a pre-evaluated numeric value in SI base units.",
+      "description": "A scalar expression and its last valid numeric value in SI base units, or null if none exists.",
       "properties": {
         "exp": {
           "type": "string",
-          "description": "wpilib-expression string (e.g. '1.5 kg', '90 deg')"
+          "description": "Expression string (e.g. '1.5 kg', '90 deg')"
         },
         "val": {
-          "type": "number",
-          "description": "Pre-evaluated SI base-unit value (e.g. metres, radians, kg, s)"
+          "type": ["number", "null"],
+          "description": "Last valid SI base-unit value, or null if unavailable. It may be stale."
         }
       },
       "required": ["exp", "val"],
@@ -29,31 +29,22 @@
     "Pose2d": {
       "$ref": "./wpi.schema.json#/$defs/WpiPose2d"
     },
-    "Region2d": {
+    "Rectangle2d": {
       "$ref": "./wpi.schema.json#/$defs/WpiRectangle2d"
     },
     "Ellipse2d": {
       "$ref": "./wpi.schema.json#/$defs/WpiEllipse2d"
     },
+
     "Polygon2d": {
-      "type": "object",
-      "description": "An evaluated convex polygon with counter-clockwise vertices in metres.",
-      "properties": {
-        "vertices": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/Translation2d" },
-          "minItems": 3
-        }
-      },
-      "required": ["vertices"],
-      "additionalProperties": false
+      "$ref": "./wpi.schema.json#/$defs/WpiPolygon2d"
     },
     "TranslationExpr": {
       "type": "object",
       "description": "A geometry expression evaluated to a 2D translation.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Translation2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Translation2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
@@ -63,7 +54,7 @@
       "description": "A geometry expression evaluated to a 2D rotation.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Rotation2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Rotation2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
@@ -73,27 +64,27 @@
       "description": "A geometry expression evaluated to a 2D pose.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Pose2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Pose2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
     },
-    "RegionExpr": {
+    "RectangleExpr": {
       "type": "object",
       "description": "A geometry expression evaluated to an oriented rectangular region.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Region2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Rectangle2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
     },
     "PolygonExpr": {
       "type": "object",
-      "description": "A geometry expression evaluated to a convex polygon.",
+      "description": "A geometry expression evaluated to a polygon.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Polygon2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Polygon2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
@@ -103,26 +94,15 @@
       "description": "A geometry expression evaluated to a WPILib ellipse.",
       "properties": {
         "exp": { "type": "string" },
-        "val": { "$ref": "#/$defs/Ellipse2d" }
+        "val": { "oneOf": [{ "$ref": "#/$defs/Ellipse2d" }, { "type": "null" }] }
       },
       "required": ["exp", "val"],
       "additionalProperties": false
     },
-    "GeometryExpr": {
-      "description": "A geometry expression whose result is a supported geometry value.",
-      "oneOf": [
-        { "$ref": "#/$defs/TranslationExpr" },
-        { "$ref": "#/$defs/RotationExpr" },
-        { "$ref": "#/$defs/PoseExpr" },
-        { "$ref": "#/$defs/RegionExpr" },
-        { "$ref": "#/$defs/PolygonExpr" },
-        { "$ref": "#/$defs/EllipseExpr" }
-      ]
-    },
     "DriveType": {
       "description": "The drive topology of the robot.",
       "type": "string",
-      "enum": ["Swerve", "Differential"]
+      "enum": ["Swerve", "Differential", "Mecanum"]
     },
     "ConstraintScope": {
       "description": "Which samples a constraint applies to.",

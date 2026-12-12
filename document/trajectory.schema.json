@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/trajectory.schema.json",
+  "$id": "https://choreo.autos/schemas/trajectory.schema.json",
   "title": "Choreo Trajectory File Schema",
   "$defs": {
     "Waypoint": {
@@ -13,16 +13,18 @@
         },
         "pose": {
           "$ref": "./shared.schema.json#/$defs/PoseExpr",
-          "description": "Position and heading (m, rad)"
+          "description": "Field-relative position and orientation (m, rad).",
+          "x-choreo-expression-type": "Pose",
+          "x-choreo-coordinate-frame": "field"
         },
         "intervals": {
           "type": "integer",
           "minimum": 0,
-          "description": "Optimization intervals to next waypoint"
+          "description": "Saved manual interval count for the next segment; used when overrideIntervals is true."
         },
         "split": {
           "type": "boolean",
-          "description": "Start a new trajectory split here"
+          "description": "Start a new trajectory split here without requiring a stop. Ignored at the first and last waypoints."
         },
         "fixTranslation": {
           "type": "boolean",
@@ -34,7 +36,7 @@
         },
         "overrideIntervals": {
           "type": "boolean",
-          "description": "Use intervals instead of auto-selection"
+          "description": "Use the saved manual interval count instead of auto-selection; ignored on the last waypoint."
         }
       },
       "required": [
@@ -92,7 +94,8 @@
         },
         "targetDt": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Target optimization time step (s)"
+          "description": "Target optimization time step (s); must evaluate to a positive value for generation.",
+          "x-choreo-expression-type": "Time"
         }
       },
       "required": ["waypoints", "constraints", "targetDt"],
@@ -108,70 +111,16 @@
         },
         "targetTime": {
           "oneOf": [{ "type": "number" }, { "type": "null" }],
-          "description": "Pre-computed trajectory time at the target waypoint (s); null if not available."
+          "description": "Cached target waypoint time for the stored generated output (s), or null if unavailable."
         },
         "offset": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Time offset from the target (s)"
+          "description": "Time offset from the target (s).",
+          "x-choreo-expression-type": "Time"
         }
       },
       "required": ["target", "targetTime", "offset"],
       "additionalProperties": false
-    },
-    "EventCommand": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "named" },
-            "data": {
-              "type": "object",
-              "properties": {
-                "name": { "type": ["string", "null"] }
-              },
-              "required": ["name"],
-              "additionalProperties": false
-            }
-          },
-          "required": ["type", "data"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "const": "wait" },
-            "data": {
-              "type": "object",
-              "properties": {
-                "waitTime": { "$ref": "./shared.schema.json#/$defs/Expr" }
-              },
-              "required": ["waitTime"],
-              "additionalProperties": false
-            }
-          },
-          "required": ["type", "data"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": { "enum": ["sequential", "parallel", "deadline", "race"] },
-            "data": {
-              "type": "object",
-              "properties": {
-                "commands": {
-                  "type": "array",
-                  "items": { "$ref": "#/$defs/EventCommand" }
-                }
-              },
-              "required": ["commands"],
-              "additionalProperties": false
-            }
-          },
-          "required": ["type", "data"],
-          "additionalProperties": false
-        }
-      ]
     },
     "EventMarker": {
       "type": "object",
@@ -181,28 +130,38 @@
           "$ref": "./shared.schema.json#/$defs/UUID",
           "description": "Stable UUID for this event marker."
         },
-        "name": { "type": "string" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+          "description": "Trimmed, case-sensitive event name; duplicate names are allowed."
+        },
         "from": { "$ref": "#/$defs/EventMarkerData" },
-        "event": {
-          "oneOf": [{ "$ref": "#/$defs/EventCommand" }, { "type": "null" }]
-        }
+        "enabled": { "type": "boolean" }
       },
-      "required": ["uuid", "name", "from"],
+      "required": ["uuid", "name", "from", "enabled"],
       "additionalProperties": false
     },
     "Output": {
       "type": "object",
-      "description": "A generated trajectory for one drive type (Trajectory<SwerveDriveType> or Trajectory<DifferentialDriveType>).",
+      "description": "A generated trajectory, tagged by sample format rather than drive type.",
       "properties": {
         "sampleType": {
           "type": "string",
-          "enum": ["Swerve", "Differential"],
-          "description": "Drive-type discriminator tag."
+          "enum": ["Holonomic", "Differential"],
+          "description": "Sample format discriminator; swerve and mecanum use Holonomic."
         },
         "waypoints": {
           "type": "array",
+          "minItems": 2,
           "items": { "type": "number" },
-          "description": "Trajectory timestamps (s) corresponding to each waypoint."
+          "description": "Trajectory timestamps (s) in generation-snapshot waypoint order."
+        },
+        "intervals": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "Interval counts used by the last generation, in snapshot segment order; one per adjacent waypoint pair."
         },
         "splits": {
           "type": "array",
@@ -210,14 +169,29 @@
           "description": "Sample indices at which trajectory splits begin."
         },
         "trajectory": {
-          "oneOf": [
-            { "$ref": "./wpi.schema.json#/$defs/WpiHolonomicTrajectory" },
-            { "$ref": "./wpi.schema.json#/$defs/WpiDifferentialTrajectory" }
-          ],
-          "description": "Drive-type-specific trajectory samples serialized by WPILib (Swerve -> HolonomicSample, Differential -> DifferentialSample)."
+          "type": "object",
+          "description": "WPILib trajectory samples matching sampleType."
         }
       },
-      "required": ["sampleType", "waypoints", "splits", "trajectory"],
+      "required": ["sampleType", "waypoints", "intervals", "splits", "trajectory"],
+      "allOf": [
+        {
+          "if": { "properties": { "sampleType": { "const": "Holonomic" } } },
+          "then": {
+            "properties": {
+              "trajectory": { "$ref": "./wpi.schema.json#/$defs/WpiHolonomicTrajectory" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "sampleType": { "const": "Differential" } } },
+          "then": {
+            "properties": {
+              "trajectory": { "$ref": "./wpi.schema.json#/$defs/WpiDifferentialTrajectory" }
+            }
+          }
+        }
+      ],
       "additionalProperties": false
     },
     "TrajectoryFile": {
@@ -231,7 +205,7 @@
         "name": { "type": "string" },
         "version": {
           "type": "integer",
-          "minimum": 0,
+          "const": 4,
           "description": "File format version"
         },
         "config": {

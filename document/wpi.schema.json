@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/wpi.schema.json",
+  "$id": "https://choreo.autos/schemas/wpi.schema.json",
   "title": "Choreo WPILib Types Schema",
   "$defs": {
     "WpiTranslation2d": {
@@ -81,6 +81,18 @@
       "required": ["center", "xSemiAxis", "ySemiAxis"],
       "additionalProperties": false
     },
+    "WpiPolygon2d": {
+      "type": "object",
+      "description": "An evaluated polygon with ordered vertices in metres. Polygon(Rectangle(...)) uses clockwise rectangle-local order (+x,+y), (+x,-y), (-x,-y), (-x,+y). This is not a WPILib class, but a Choreo-specific extension.",
+      "properties": {
+        "vertices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WpiTranslation2d" }
+        }
+      },
+      "required": ["vertices"],
+      "additionalProperties": false
+    },
     "WpiChassisVelocities": {
       "type": "object",
       "description": "WPILib ChassisVelocities in field coordinates.",
@@ -114,7 +126,10 @@
           "type": "number",
           "description": "Sample timestamp relative to trajectory start (s)"
         },
-        "pose": { "$ref": "#/$defs/WpiPose2d" },
+        "pose": {
+          "$ref": "#/$defs/WpiPose2d",
+          "x-choreo-coordinate-frame": "field"
+        },
         "velocity": { "$ref": "#/$defs/WpiChassisVelocities" },
         "acceleration": { "$ref": "#/$defs/WpiChassisAccelerations" }
       },
@@ -129,7 +144,10 @@
           "type": "number",
           "description": "Sample timestamp relative to trajectory start (s)"
         },
-        "pose": { "$ref": "#/$defs/WpiPose2d" },
+        "pose": {
+          "$ref": "#/$defs/WpiPose2d",
+          "x-choreo-coordinate-frame": "field"
+        },
         "velocity": { "$ref": "#/$defs/WpiChassisVelocities" },
         "acceleration": { "$ref": "#/$defs/WpiChassisAccelerations" },
         "leftVelocity": {

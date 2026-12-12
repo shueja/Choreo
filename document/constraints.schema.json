@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://choreo.dev/schemas/constraints.schema.json",
+  "$id": "https://choreo.autos/schemas/constraints.schema.json",
   "title": "Choreo Trajectory Constraints Schema",
   "$defs": {
     "StopPoint": {
@@ -14,15 +14,26 @@
     },
     "PointAt": {
       "type": "object",
-      "description": "Constraint: face toward or away from a field point.",
+      "description": "Constraint: point a robot-local heading vector at a field point.",
       "properties": {
         "type": { "type": "string", "const": "PointAt" },
-        "x": { "$ref": "./shared.schema.json#/$defs/Expr" },
-        "y": { "$ref": "./shared.schema.json#/$defs/Expr" },
-        "tolerance": { "$ref": "./shared.schema.json#/$defs/Expr" },
-        "flip": { "type": "boolean" }
+        "target": {
+          "$ref": "./shared.schema.json#/$defs/TranslationExpr",
+          "x-choreo-expression-type": "Translation",
+          "x-choreo-coordinate-frame": "field"
+        },
+        "tolerance": {
+          "$ref": "./shared.schema.json#/$defs/Expr",
+          "x-choreo-expression-type": "Angle"
+        },
+        "heading": {
+          "$ref": "./shared.schema.json#/$defs/RotationExpr",
+          "description": "Robot-local direction to point at the target: zero is forward (+x), positive angles turn toward the left (+y).",
+          "x-choreo-expression-type": "Rotation",
+          "x-choreo-coordinate-frame": "robot"
+        }
       },
-      "required": ["type", "x", "y", "tolerance", "flip"],
+      "required": ["type", "target", "tolerance", "heading"],
       "additionalProperties": false
     },
     "MaxLinearVelocity": {
@@ -32,7 +43,8 @@
         "type": { "type": "string", "const": "MaxLinearVelocity" },
         "max": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Maximum speed (m/s)"
+          "description": "Maximum speed (m/s)",
+          "x-choreo-expression-type": "LinVel"
         }
       },
       "required": ["type", "max"],
@@ -45,7 +57,8 @@
         "type": { "type": "string", "const": "MaxLinearAcceleration" },
         "max": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Maximum acceleration (m/s^2)"
+          "description": "Maximum acceleration (m/s^2)",
+          "x-choreo-expression-type": "LinAcc"
         }
       },
       "required": ["type", "max"],
@@ -58,23 +71,11 @@
         "type": { "type": "string", "const": "MaxAngularVelocity" },
         "max": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Maximum angular speed (rad/s)"
+          "description": "Maximum angular speed (rad/s)",
+          "x-choreo-expression-type": "AngVel"
         }
       },
       "required": ["type", "max"],
-      "additionalProperties": false
-    },
-    "KeepInCircle": {
-      "type": "object",
-      "description": "Constraint: keep the robot within a circular field region.",
-      "properties": {
-        "type": { "type": "string", "const": "KeepInCircle" },
-        "circle": {
-          "$ref": "./shared.schema.json#/$defs/EllipseExpr",
-          "description": "Ellipse expression with equal positive semi-axes (metres)"
-        }
-      },
-      "required": ["type", "circle"],
       "additionalProperties": false
     },
     "HeadingConstraint": {
@@ -84,11 +85,14 @@
         "type": { "type": "string", "const": "Heading" },
         "heading": {
           "$ref": "./shared.schema.json#/$defs/RotationExpr",
-          "description": "Target heading geometry expression (rad)"
+          "description": "Target heading geometry expression (rad)",
+          "x-choreo-expression-type": "Rotation",
+          "x-choreo-coordinate-frame": "field"
         },
         "tolerance": {
           "$ref": "./shared.schema.json#/$defs/Expr",
-          "description": "Allowed deviation (rad)"
+          "description": "Allowed deviation (rad)",
+          "x-choreo-expression-type": "Angle"
         }
       },
       "required": ["type", "heading", "tolerance"],
@@ -102,7 +106,6 @@
         { "$ref": "#/$defs/MaxLinearVelocity" },
         { "$ref": "#/$defs/MaxLinearAcceleration" },
         { "$ref": "#/$defs/MaxAngularVelocity" },
-        { "$ref": "#/$defs/KeepInCircle" },
         { "$ref": "#/$defs/HeadingConstraint" }
       ]
     }
